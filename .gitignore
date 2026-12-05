@@ -1,0 +1,14 @@
+# build output
+build/
+*.hex
+*.elf
+*.bin
+
+# editor and system files
+.vscode/ipch/
+*.log
+Thumbs.db
+.DS_Store
+
+# keep private settings out
+secrets.h

@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "configurations": [
+    {
+      "name": "Arduino Uno",
+      "compilerPath": "${env:LOCALAPPDATA}/Arduino15/packages/arduino/tools/avr-gcc/7.3.0-atmel3.6.1-arduino7/bin/avr-g++.exe",
+      "compilerArgs": ["-mmcu=atmega328p"],
+      "includePath": [
+        "${workspaceFolder}/**",
+        "${env:LOCALAPPDATA}/Arduino15/packages/arduino/hardware/avr/1.8.8/cores/arduino",
+        "${env:LOCALAPPDATA}/Arduino15/packages/arduino/hardware/avr/1.8.8/variants/standard",
+        "${env:LOCALAPPDATA}/Arduino15/packages/arduino/hardware/avr/1.8.8/libraries/**",
+        "${env:USERPROFILE}/Documents/Arduino/libraries/**"
+      ],
+      "defines": ["F_CPU=16000000L", "ARDUINO=10600", "ARDUINO_AVR_UNO", "ARDUINO_ARCH_AVR"],
+      "forcedInclude": ["${env:LOCALAPPDATA}/Arduino15/packages/arduino/hardware/avr/1.8.8/cores/arduino/Arduino.h"],
+      "cStandard": "gnu11",
+      "cppStandard": "gnu++11",
+      "intelliSenseMode": "gcc-x86"
+    }
+  ]
+}

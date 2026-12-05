@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "shell": { "executable": "powershell.exe" }
+  },
+  "tasks": [
+    {
+      "label": "Arduino: Build",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\tools\\arduino.ps1", "-Action", "build", "-Sketch", "${fileDirname}"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": {
+        "owner": "arduino",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+):\\s+(fatal error|error|warning):\\s+(.*)$",
+          "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5
+        }
+      }
+    },
+    {
+      "label": "Arduino: Upload",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\tools\\arduino.ps1", "-Action", "upload", "-Sketch", "${fileDirname}"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Arduino: Upload and Monitor",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\tools\\arduino.ps1", "-Action", "run", "-Sketch", "${fileDirname}"],
+      "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" }
+    },
+    {
+      "label": "Arduino: Serial Monitor",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\tools\\arduino.ps1", "-Action", "monitor", "-Sketch", "${fileDirname}"],
+      "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" }
+    },
+    {
+      "label": "Arduino: Clean",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\tools\\arduino.ps1", "-Action", "clean", "-Sketch", "${fileDirname}"],
+      "problemMatcher": []
+    }
+  ]
+}
