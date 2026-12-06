@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Inventor Lab: how it works</title>
+<meta name="description" content="An animated, hands-on tour of Little Inventor Lab: what we are building, how it works and how every project is made. No electronics knowledge needed.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --bg1:#12153a; --bg2:#2a1d68;
+  --ink:#ffffff; --muted:#d3cfff; --dim:#a29dd8;
+  --teal:#35d0ba; --yellow:#ffd23f; --red:#ff4d5a; --green:#3ddc84; --orange:#ff9f1c; --pink:#ff7ac6; --blue:#4da3ff;
+  --card:rgba(255,255,255,.07); --card2:rgba(255,255,255,.12); --line:rgba(255,255,255,.18);
+  /* chart tokens (dark surface) */
+  --chart-surface:#191919; --chart-ink:#efefef; --chart-ink2:#a8a8a8; --chart-grid:#303030; --chart-axis:#474747;
+  --series:#338ced; --series-soft:#9dc8f7;
+  --font:"Segoe UI",system-ui,-apple-system,"Trebuchet MS",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(15px,.9vw + .9vh,22px)}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg1);color:var(--ink);font-family:var(--font);line-height:1.45}
+body{background:radial-gradient(1200px 700px at 85% -10%,#3b2a8f 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,#0f3b52 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2))}
+a{color:var(--teal)}
+a:focus-visible,button:focus-visible,select:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;border-radius:8px}
+code,kbd{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.12);padding:.05em .4em;border-radius:6px}
+[hidden]{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- deck + slides ---------- */
+#deck{position:fixed;inset:0 0 3.4rem 0}
+.slide{position:absolute;inset:0;padding:clamp(14px,2vw,34px) clamp(16px,4vw,70px) 1.4rem;overflow:auto;display:flex;flex-direction:column;gap:.9rem;
+  opacity:0;visibility:hidden;transform:translateX(3%);transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s}
+.slide.before{transform:translateX(-3%)}
+.slide.active{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.slide>header{flex:none}
+.kicker{margin:0 0 .15rem;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow);font-weight:700}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.2rem,5.2vw,4.4rem);line-height:1.02;font-weight:800;letter-spacing:-.01em}
+h1 span{color:var(--yellow)}
+h2{font-size:clamp(1.55rem,2.9vw,2.5rem);line-height:1.1;font-weight:800;letter-spacing:-.005em}
+h3{font-size:1.05rem;font-weight:700}
+.lede{color:var(--muted);font-size:1.08rem;max-width:62ch;margin-top:.4rem}
+.small{font-size:.82rem;color:var(--dim)}
+.grow{flex:1 1 auto;min-height:0}
+.cols{display:grid;gap:1.1rem;grid-template-columns:1fr 1fr;align-items:start}
+.cols.wide-left{grid-template-columns:1.35fr 1fr}
+.cols.wide-right{grid-template-columns:1fr 1.35fr}
+.cols>*,.nums li>div{min-width:0}
+.chart{overflow:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.9rem 1.05rem}
+.card h3{margin-bottom:.25rem}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;padding:.12rem .55rem;border-radius:99px;background:var(--card2);color:var(--muted);letter-spacing:.03em}
+.pill.g{background:rgba(61,220,132,.2);color:#9af0bf}.pill.t{background:rgba(53,208,186,.2);color:#8aeadb}.pill.y{background:rgba(255,210,63,.22);color:#ffe38a}.pill.p{background:rgba(255,122,198,.2);color:#ffb4e0}.pill.o{background:rgba(255,159,28,.22);color:#ffc977}
+.btn{font:inherit;font-weight:700;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:.45rem .85rem;cursor:pointer;transition:background .15s,transform .1s}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--teal);color:#06231f;border-color:transparent}
+.btn.primary:hover{background:#5fe0cd}
+.btn[aria-pressed=true],.chip[aria-pressed=true]{background:var(--yellow);color:#2b2100;border-color:transparent}
+.chip{font:inherit;font-size:.85rem;font-weight:700;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.3rem .8rem;cursor:pointer}
+.chip:hover{background:var(--card2)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.ctrl{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.2rem 0}
+.callout{border-left:4px solid var(--yellow);background:rgba(255,210,63,.1);padding:.55rem .85rem;border-radius:0 12px 12px 0;color:#fff3c4}
+.callout.warn{border-color:var(--orange);background:rgba(255,159,28,.12);color:#ffe2b8}
+svg text{font-family:var(--font)}
+input[type=range]{accent-color:var(--teal);width:min(100%,360px)}
+
+/* ---------- bottom bar ---------- */
+#bar{position:fixed;left:0;right:0;bottom:0;height:3.4rem;display:flex;align-items:center;gap:.6rem;padding:0 clamp(10px,2vw,28px);background:rgba(10,12,40,.82);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
+#bar .spacer{flex:1}
+#bar select{font:inherit;font-size:.85rem;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:.3rem .5rem;max-width:34vw}
+#bar select option{color:#111}
+#count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;min-width:4.5em;text-align:center}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--teal),var(--yellow));width:0;transition:width .4s ease;z-index:30}
+@media (max-width:640px){#bar .opt{display:none}}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;max-width:260px;background:#0b0b12;color:#fff;border:1px solid var(--line);border-radius:10px;padding:.4rem .6rem;font-size:.82rem;opacity:0;transition:opacity .1s}
+#tip strong{display:block;font-size:1rem}
+#tip.show{opacity:1}
+
+/* ---------- 1 title ---------- */
+.s-title{justify-content:space-between}
+.title-text{max-width:70ch;margin-top:1vh}
+.title-text .hint{margin-top:.8rem;color:var(--dim)}
+.strip{width:100%;max-height:46vh;flex:none;margin-top:auto}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes ledcycle{0%{opacity:.16}1%,32%{opacity:1}34%,100%{opacity:.16}}
+@keyframes flow{to{stroke-dashoffset:-40}}
+@keyframes blinkeye{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.star{animation:twinkle 3s ease-in-out infinite}
+.led-c{animation:ledcycle 6s linear infinite}
+.flow{stroke-dasharray:2 18;animation:flow 1.2s linear infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blinkeye 5s infinite}
+.bob{animation:bob 3s ease-in-out infinite}
+
+/* ---------- 2 what ---------- */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.8rem 1rem}
+.tile .num{font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1;color:var(--yellow)}
+.tile .lab{color:var(--muted);font-size:.9rem;margin-top:.25rem}
+.steps3{display:grid;gap:.7rem}
+.step3{display:flex;gap:.8rem;align-items:center}
+.step3 .ic{font-size:1.9rem;width:2.6rem;text-align:center}
+.seg{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;margin:.5rem 0 .3rem}
+.seg i{display:block;height:100%}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.legend b{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:.35em;vertical-align:-1px}
+
+/* ---------- 3 sense think act ---------- */
+.sta-wrap{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:.5rem}
+#sta{width:100%;height:auto;display:block;max-height:42vh}
+#sta .node rect{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.25);stroke-width:2;transition:fill .3s,stroke .3s,opacity .3s}
+#sta .node{opacity:.4;transition:opacity .3s}
+#sta .node.on{opacity:1}
+#sta .node.on rect{fill:rgba(53,208,186,.22);stroke:var(--teal)}
+#sta .node.act.on rect{fill:rgba(255,210,63,.18);stroke:var(--yellow)}
+#sta .brain rect{fill:rgba(77,163,255,.2);stroke:var(--blue)}
+#sta .link path{fill:none;stroke:rgba(255,255,255,.18);stroke-width:3}
+#sta .link.on path{stroke:var(--teal);stroke-width:4}
+#sta .link circle{display:none}
+#sta .link.on circle{display:block}
+#sta .col-label{font-size:20px;font-weight:800;letter-spacing:.14em;fill:var(--yellow)}
+.sta-says{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:.7rem}
+.sta-says .card{min-height:5.2rem}
+.sta-says h3{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--yellow)}
+
+/* ---------- 4 parts ---------- */
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:.6rem .8rem;display:grid;grid-template-columns:7.4rem 1fr;gap:.7rem;align-items:center}
+.part .viz{width:7.4rem;height:5rem;background:rgba(0,0,0,.25);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.part svg{width:100%;height:100%}
+.part h3{font-size:.98rem}
+.part .role{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--yellow);font-weight:700}
+.part p{font-size:.82rem;color:var(--muted);line-height:1.3}
+@keyframes glow{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes ring{0%{r:6;opacity:.9}100%{r:42;opacity:0}}
+@keyframes sweep{0%,100%{transform:rotate(-55deg)}50%{transform:rotate(55deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes therm{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@keyframes sunmoon{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes moonmoon{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+@keyframes typing{0%{width:0}60%,100%{width:100%}}
+@keyframes caret{50%{border-color:transparent}}
+.a-glow{transform-box:fill-box;transform-origin:center;animation:glow 1.6s ease-in-out infinite}
+.a-ring{animation:ring 1.8s ease-out infinite}
+.a-sweep{transform-box:view-box;transform-origin:60px 50px;animation:sweep 2.4s ease-in-out infinite}
+.a-spin{transform-box:view-box;transform-origin:60px 40px;animation:spin 1s linear infinite}
+.a-therm{transform-box:fill-box;transform-origin:bottom;animation:therm 4s ease-in-out infinite}
+.a-sun{animation:sunmoon 6s ease-in-out infinite}.a-moon{animation:moonmoon 6s ease-in-out infinite}
+.lcd{font-family:var(--mono);font-size:.7rem;background:#7fc24b;color:#173400;border:3px solid #2b3d1f;border-radius:6px;padding:.25rem .35rem;width:6.4rem;line-height:1.35}
+.lcd span{display:block;overflow:hidden;white-space:nowrap;width:0;border-right:2px solid #173400;animation:typing 4s steps(14) infinite,caret .6s step-end infinite}
+.lcd span+span{animation-delay:.4s}
+
+/* ---------- 5 circuit ---------- */
+#circ{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.water{display:grid;gap:.45rem;margin:0;padding:0;list-style:none}
+.water li{display:grid;grid-template-columns:2rem 1fr;gap:.5rem;align-items:center;font-size:.92rem}
+.water li span:first-child{font-size:1.4rem;text-align:center}
+.readout{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin-top:.5rem}
+.readout .big{font-size:1.5rem;font-weight:800;color:var(--yellow)}
+.meterbar{height:10px;width:min(100%,260px);background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.meterbar i{display:block;height:100%;background:var(--yellow);border-radius:99px;transition:width .3s}
+
+/* ---------- 6 distance ---------- */
+#dist{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:20px;touch-action:none}
+.eq{font-size:1.05rem;background:rgba(0,0,0,.28);border-radius:14px;padding:.7rem .9rem}
+.eq b{color:var(--yellow)}
+.badge{display:inline-block;padding:.2rem .7rem;border-radius:99px;font-weight:700;background:rgba(255,255,255,.14)}
+.badge.on{background:var(--green);color:#052b14}
+
+/* ---------- 7 gallery ---------- */
+.gal{display:grid;grid-template-columns:repeat(6,1fr);gap:.55rem}
+.pc{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.5rem .6rem;cursor:pointer;transition:transform .15s,background .15s,opacity .2s}
+.pc:hover,.pc.sel{background:var(--card2);transform:translateY(-2px)}
+.pc.sel{border-color:var(--yellow)}
+.pc.hide{opacity:.2}
+.pc .em{font-size:1.7rem;display:block;line-height:1.1}
+.pc .nm{font-weight:700;font-size:.82rem;display:block;margin-top:.1rem}
+.pc .st{font-size:.72rem;color:var(--yellow);letter-spacing:.1em}
+.pc .nw{font-size:.7rem;color:var(--dim);display:block}
+#pdetail{min-height:6.5rem}
+#pdetail h3{font-size:1.15rem}
+#pdetail p{margin-top:.25rem;color:var(--muted)}
+
+/* ---------- 8 workflow ---------- */
+.flow6{display:grid;grid-template-columns:repeat(6,1fr);gap:.6rem;position:relative}
+.fs{font:inherit;color:inherit;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:.7rem .4rem;cursor:pointer;transition:all .3s;position:relative}
+.fs .ic{font-size:1.9rem;display:block}
+.fs .t{font-weight:700;display:block;margin-top:.15rem}
+.fs .who{display:block;margin-top:.3rem}
+.fs.on{border-color:var(--yellow);background:rgba(255,210,63,.14);transform:translateY(-4px) scale(1.04)}
+.fs.done{border-color:rgba(61,220,132,.5)}
+#wfbar{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:.2rem 0 .1rem}
+#wfbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--yellow));transition:width .6s ease}
+#wfdetail h3{font-size:1.2rem}
+#wfdetail p{color:var(--muted);margin-top:.2rem}
+
+/* ---------- 9 pipeline ---------- */
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem;align-items:stretch;position:relative;padding-top:2.2rem}
+.pn{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.5rem .3rem;text-align:center;transition:all .3s;font-size:.78rem}
+.pn .ic{font-size:1.6rem;display:block}
+.pn b{display:block;font-size:.82rem}
+.pn.on{border-color:var(--yellow);background:rgba(255,210,63,.15);transform:translateY(-4px)}
+.pn.done{border-color:rgba(53,208,186,.6)}
+#packet{position:absolute;top:0;left:0;transform:translateX(0);transition:transform .9s cubic-bezier(.5,0,.3,1);font-family:var(--mono);font-size:.78rem;background:var(--yellow);color:#2b2100;padding:.15rem .55rem;border-radius:99px;font-weight:700;white-space:nowrap;box-shadow:0 0 18px rgba(255,210,63,.6)}
+#pcap h3{font-size:1.15rem}#pcap p{color:var(--muted);margin-top:.2rem}
+
+/* ---------- 10 anatomy ---------- */
+.tree{font-family:var(--mono);font-size:.82rem;background:rgba(0,0,0,.3);border-radius:16px;padding:.8rem 1rem;line-height:1.7;overflow:auto}
+.tree div{opacity:0;transform:translateX(-8px);transition:opacity .4s,transform .4s;white-space:pre}
+.tree.show div{opacity:1;transform:none}
+.tree .c{color:var(--dim)}
+.tree .hl{color:var(--yellow)}
+.chain{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.chain .lk{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:.35rem .7rem;font-size:.85rem;font-weight:700}
+.chain .ar{color:var(--yellow);font-weight:800}
+
+/* ---------- 11 traffic ---------- */
+pre.code{margin:0;background:rgba(0,0,0,.38);border-radius:16px;padding:.6rem 0;overflow:auto;font-family:var(--mono);font-size:.78rem;line-height:1.55}
+pre.code .ln{display:block;padding:0 .9rem 0 0;white-space:pre;border-left:4px solid transparent}
+pre.code .ln i{display:inline-block;width:2.6em;text-align:right;margin-right:.9em;color:#7a76b0;font-style:normal;user-select:none}
+pre.code .ln.on{background:rgba(255,210,63,.2);border-left-color:var(--yellow)}
+pre.code .cm{color:#8fd9a8}
+pre.code .kw{color:#ff9ac7}
+pre.code .nm{color:#9ad1ff}
+.tl{width:100%;height:auto}
+.serial{font-family:var(--mono);font-size:.8rem;background:#000;border-radius:12px;padding:.5rem .7rem;height:6.2rem;overflow:hidden;color:#9af0bf}
+.serial div{opacity:.8}.serial div:last-child{opacity:1;color:#d6ffe6}
+.lamp{transition:opacity .15s}
+
+/* ---------- 12 parking ---------- */
+#park{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:20px}
+.statebox{font-weight:800;font-size:1.1rem}
+.lg{display:flex;gap:.45rem;align-items:center}
+.lg i{width:1rem;height:1rem;border-radius:50%;display:inline-block;background:#333}
+
+/* ---------- 13 phone ---------- */
+.p13{display:grid;grid-template-columns:11rem 1fr 14rem;gap:.8rem;align-items:center}
+.phone{background:#0d0f26;border:3px solid #8f8bd0;border-radius:26px;padding:.9rem .6rem .7rem;text-align:center}
+.phone .url{font-family:var(--mono);font-size:.62rem;background:rgba(255,255,255,.1);border-radius:99px;padding:.15rem .4rem;margin-bottom:.4rem;overflow:hidden;text-overflow:ellipsis}
+.phone .pb{display:block;width:100%;margin:.35rem 0;padding:.55rem .2rem;border-radius:14px;border:0;color:#fff;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+.lane{position:relative;height:9rem}
+.lane svg{width:100%;height:100%}
+.pkt{position:absolute;top:50%;left:0;transform:translate(0,-50%);font-family:var(--mono);font-size:.72rem;background:var(--teal);color:#06231f;border-radius:99px;padding:.1rem .5rem;font-weight:700;opacity:0;white-space:nowrap}
+.board{background:#0e6b5f;border:3px solid #1fa593;border-radius:14px;padding:.7rem .8rem;text-align:center}
+.board .leds{display:flex;gap:.8rem;justify-content:center;margin:.5rem 0}
+.board .led{width:2.1rem;height:2.1rem;border-radius:50%;background:#222;border:3px solid rgba(255,255,255,.25);transition:all .15s}
+.board .led.on{box-shadow:0 0 22px 6px currentColor;background:currentColor}
+.cap13{min-height:3.6rem}
+
+/* ---------- 14 touch ---------- */
+#tgraph{width:100%;height:auto;display:block;background:var(--chart-surface);border-radius:16px;border:1px solid rgba(255,255,255,.1)}
+.touchbtn{font:inherit;font-weight:800;font-size:1.05rem;padding:.8rem 1.4rem;border-radius:16px;border:2px dashed var(--yellow);background:repeating-linear-gradient(135deg,#d9d9de 0 8px,#bfc0c8 8px 16px);color:#222;cursor:pointer;user-select:none;touch-action:none}
+.touchbtn.down{background:repeating-linear-gradient(135deg,#ffe9a0 0 8px,#ffd23f 8px 16px)}
+.modes{display:flex;gap:.4rem;flex-wrap:wrap}
+.modes span{font-size:.78rem;padding:.2rem .6rem;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
+.modes span.on{background:var(--yellow);color:#2b2100;border-color:transparent;font-weight:700}
+
+/* ---------- 15 compare ---------- */
+.cmp{width:100%;border-collapse:separate;border-spacing:0 .45rem}
+.cmp th{font-size:.8rem;text-align:left;color:var(--dim);font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:0 .6rem}
+.cmp td{background:var(--card);padding:.55rem .7rem;font-size:.92rem;vertical-align:middle}
+.cmp td:first-child{border-radius:12px 0 0 12px;font-weight:700;width:22%}
+.cmp td:last-child{border-radius:0 12px 12px 0}
+.cmp .bar{height:10px;border-radius:99px;background:var(--series);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1);margin-top:.3rem}
+.cmp .bar.esp{background:var(--teal)}
+
+/* ---------- 16/17 charts ---------- */
+.chart{background:var(--chart-surface);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:.9rem 1rem;color:var(--chart-ink)}
+.chart h3{font-size:1.02rem;font-weight:700;color:var(--chart-ink)}
+.chart .sub{font-size:.8rem;color:var(--chart-ink2);margin:.1rem 0 .6rem}
+.chart .legend{color:var(--chart-ink2);margin:.4rem 0 0}
+.chart .legend b.hatch{background:transparent;border:2px solid var(--series)}
+.chart table{border-collapse:collapse;width:100%;font-size:.8rem;color:var(--chart-ink)}
+.chart th,.chart td{padding:.2rem .4rem;border-bottom:1px solid var(--chart-grid);text-align:left}
+.chart th{color:var(--chart-ink2);font-weight:600}
+.hm{display:grid;font-size:.72rem}
+.hm .h{color:var(--chart-ink2);font-weight:600;text-align:center;align-self:end;padding:0 1px 4px;line-height:1.15}
+.hm .rn{color:var(--chart-ink);white-space:nowrap;padding-right:.5rem;align-self:center;overflow:hidden;text-overflow:ellipsis}
+.hm .c{height:1.35rem;margin:1px;border-radius:4px;background:rgba(255,255,255,.05);position:relative}
+.hm .c.r{background:var(--series)}
+.hm .c.o{background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(51,140,237,.0) 4px 6px);border:2px solid var(--series);background-color:rgba(51,140,237,.12)}
+.hm .c:hover,.hm .c:focus-visible{outline:2px solid #fff;z-index:2}
+.hb{display:grid;grid-template-columns:7.5rem 1fr;gap:.2rem .6rem;align-items:center;font-size:.8rem}
+.hb .bl{color:var(--chart-ink);text-align:right}
+.hb .bt{height:100%;display:flex;align-items:center;gap:2px;position:relative}
+.hb .seg1{height:18px;background:var(--series);border-radius:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.hb .seg1:first-child{border-radius:0}
+.hb .seg1.opt{background:var(--series-soft)}
+.hb .seg1.end{border-radius:0 4px 4px 0}
+.hb .val{color:var(--chart-ink);font-weight:700;margin-left:.35rem;white-space:nowrap}
+.hb .row{display:contents}
+.hb .rowhit{display:contents}
+.hb .bt:hover .seg1,.hb .bt:focus-visible .seg1{filter:brightness(1.25)}
+.hb .bt:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+.sz{display:grid;grid-template-columns:11rem 1fr;gap:.25rem .6rem;align-items:center;font-size:.78rem}
+.sz .bl{color:var(--chart-ink);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz .bt{height:18px;background:rgba(255,255,255,.06);position:relative;border-radius:4px}
+.sz .bt i{display:block;height:100%;background:var(--series);border-radius:0 4px 4px 0;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.sz .bt:hover i,.sz .bt:focus-visible i{filter:brightness(1.25)}
+.sz .bt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sz .bt b{position:absolute;top:50%;transform:translateY(-50%);margin-left:.4rem;font-size:.74rem;color:var(--chart-ink);font-weight:700;white-space:nowrap;transition:left 1s cubic-bezier(.2,.8,.2,1)}
+.axis{display:grid;grid-template-columns:11rem 1fr;gap:.6rem;margin-top:.25rem}
+.axis div:last-child{display:flex;justify-content:space-between;color:var(--chart-ink2);font-size:.72rem;border-top:1px solid var(--chart-axis);padding-top:.15rem}
+
+/* ---------- 18 safety ---------- */
+.safe{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.safe .card{display:grid;gap:.25rem;align-content:start}
+.safe .ic{font-size:1.8rem}
+.shield{animation:bob 3s ease-in-out infinite}
+
+/* ---------- 19 status ---------- */
+.stat-list{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.stat-list li{display:grid;grid-template-columns:2rem 1fr;gap:.6rem;align-items:start;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.stat-list.show li{opacity:1;transform:none}
+.mlist{display:grid;gap:.9rem}
+.ml .top{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem}
+.ml .trk{height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:.3rem}
+.ml .trk i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- 20 start ---------- */
+.cmd{position:relative;background:rgba(0,0,0,.38);border-radius:14px;padding:.55rem 4.6rem .55rem .9rem;font-family:var(--mono);font-size:.82rem;overflow:auto;white-space:pre}
+.cmd .btn{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);padding:.2rem .6rem;font-size:.75rem}
+.links{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem}
+.links a{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.6rem .8rem;font-weight:700;transition:background .15s,transform .15s}
+.links a:hover{background:var(--card2);transform:translateY(-2px)}
+.links a small{display:block;color:var(--muted);font-weight:400}
+.nums{display:grid;gap:.7rem;margin:0;padding:0;list-style:none;counter-reset:n}
+.nums li{counter-increment:n;display:grid;grid-template-columns:2.2rem 1fr;gap:.7rem;align-items:start}
+.nums li::before{content:counter(n);width:2.2rem;height:2.2rem;border-radius:50%;background:var(--yellow);color:#2b2100;font-weight:800;display:grid;place-items:center}
+
+/* ---------- misc / motion ---------- */
+body.paused *{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+@media (max-width:900px){
+  .cols,.cols.wide-left,.cols.wide-right{grid-template-columns:1fr}
+  .parts,.safe,.links{grid-template-columns:1fr 1fr}
+  .gal{grid-template-columns:repeat(3,1fr)}
+  .flow6{grid-template-columns:repeat(3,1fr)}
+  .pipe{grid-template-columns:repeat(2,1fr);padding-top:2.4rem}
+  .p13{grid-template-columns:1fr}
+  .lane{height:5rem}
+  .sta-says{grid-template-columns:1fr}
+  .part{grid-template-columns:6rem 1fr}
+  .part .viz{width:6rem}
+}
+@media (max-width:560px){.parts,.safe,.links{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.hb{grid-template-columns:5.5rem 1fr}.sz,.axis{grid-template-columns:7rem 1fr}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<noscript><p style="padding:2rem;font-size:1.2rem">This presentation needs JavaScript. The project itself is described in the README on GitHub.</p></noscript>
+<div id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide s-title" data-title="Welcome" aria-label="Welcome">
+  <div class="title-text">
+    <p class="kicker">A picture tour for everyone</p>
+    <h1>Little Inventor <span>Lab</span></h1>
+    <p class="lede">How cardboard, a few lights and a tiny computer turn into a robot friend for a six-year-old. No electronics knowledge needed.</p>
+    <p class="hint">Press <kbd>→</kbd> or tap <b>Next</b>. Anything that glows or has a button is yours to play with.</p>
+  </div>
+  <svg class="strip" viewBox="0 0 1200 270" role="img" aria-label="A glowing circuit with three lights leading to a friendly robot">
+    <g fill="#fff">
+      <circle class="star" cx="60" cy="40" r="3"/><circle class="star" style="animation-delay:-1s" cx="210" cy="90" r="2"/>
+      <circle class="star" style="animation-delay:-2s" cx="480" cy="30" r="3"/><circle class="star" style="animation-delay:-.5s" cx="700" cy="70" r="2"/>
+      <circle class="star" style="animation-delay:-1.5s" cx="900" cy="30" r="3"/><circle class="star" style="animation-delay:-2.5s" cx="1130" cy="60" r="2"/>
+    </g>
+    <path d="M20 230 H300 L335 195 H640 L675 230 H870" fill="none" stroke="#35d0ba" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+    <path class="flow" d="M20 230 H300 L335 195 H640 L675 230 H870" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="20" cy="230" r="10" fill="#35d0ba"/>
+    <g>
+      <circle cx="420" cy="195" r="26" fill="#3ddc84" opacity=".25"/><circle class="led-c" cx="420" cy="195" r="18" fill="#3ddc84"/>
+      <circle cx="490" cy="195" r="26" fill="#ffd23f" opacity=".25"/><circle class="led-c" style="animation-delay:-4s" cx="490" cy="195" r="18" fill="#ffd23f"/>
+      <circle cx="560" cy="195" r="26" fill="#ff4d5a" opacity=".25"/><circle class="led-c" style="animation-delay:-2s" cx="560" cy="195" r="18" fill="#ff4d5a"/>
+    </g>
+    <g transform="translate(900 40)"><g class="bob">
+      <line x1="100" y1="0" x2="100" y2="30" stroke="#c9c4ff" stroke-width="7"/>
+      <circle cx="100" cy="0" r="12" fill="#ff4d5a" class="a-glow"/>
+      <rect x="20" y="30" width="160" height="120" rx="28" fill="#35d0ba"/>
+      <rect x="2" y="68" width="20" height="44" rx="8" fill="#2aa896"/><rect x="178" y="68" width="20" height="44" rx="8" fill="#2aa896"/>
+      <rect x="42" y="50" width="116" height="80" rx="16" fill="#1b1f4b"/>
+      <circle class="eye" cx="74" cy="80" r="13" fill="#fff"/><circle class="eye" cx="126" cy="80" r="13" fill="#fff"/>
+      <circle cx="77" cy="82" r="6" fill="#1b1f4b"/><circle cx="123" cy="82" r="6" fill="#1b1f4b"/>
+      <path d="M70 106 Q100 128 130 106" fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/>
+      <rect x="58" y="158" width="84" height="44" rx="12" fill="#ff9f1c"/><circle cx="100" cy="180" r="9" fill="#fff"/>
+    </g></g>
+  </svg>
+</section>
+
+<!-- 2 WHAT -->
+<section class="slide" data-title="What we are building" aria-label="What we are building">
+  <header>
+    <p class="kicker">The big picture</p>
+    <h2>What are we building?</h2>
+    <p class="lede">A box of <b>18 play projects</b> that let a six-year-old discover electronics by making things glow, move and answer back, with a grown-up beside them.</p>
+  </header>
+  <div class="cols wide-left grow">
+    <div>
+      <div class="card steps3">
+        <div class="step3"><span class="ic">📖</span><div><h3>A story to start</h3><p class="small" style="color:var(--muted)">“A dragon is asleep. Can you creep close without waking it?”</p></div></div>
+        <div class="step3"><span class="ic">🙋</span><div><h3>A job the child really does</h3><p class="small" style="color:var(--muted)">Push the LEDs in, build a cardboard monster, wave a hand.</p></div></div>
+        <div class="step3"><span class="ic">❓</span><div><h3>A question that gets them thinking</h3><p class="small" style="color:var(--muted)">“How did the robot know you were there?”</p></div></div>
+        <div class="step3"><span class="ic">🧑‍🔧</span><div><h3>A grown-up who does the wiring</h3><p class="small" style="color:var(--muted)">Every project has a wiring table and a safety guide for the adult.</p></div></div>
+      </div>
+      <div class="card" style="margin-top:.8rem">
+        <h3>How hard are they?</h3>
+        <div class="seg" role="img" aria-label="Four easy projects, seven medium, seven bigger builds">
+          <i style="width:22.2%;background:#9dc8f7"></i><i style="width:38.9%;background:#338ced"></i><i style="width:38.9%;background:#1b64be"></i>
+        </div>
+        <div class="legend"><span><b style="background:#9dc8f7"></b>★ easy: 4</span><span><b style="background:#338ced"></b>★★ medium: 7</span><span><b style="background:#1b64be"></b>★★★ bigger build: 7</span></div>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="num" data-count="18">0</div><div class="lab">projects to build</div></div>
+      <div class="tile"><div class="num" data-count="2">0</div><div class="lab">kinds of brain board: Arduino Uno and ESP32</div></div>
+      <div class="tile"><div class="num" data-count="12">0</div><div class="lab">projects that use the distance sensor</div></div>
+      <div class="tile"><div class="num" data-count="20">0</div><div class="lab">programs, and all of them compile</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 SENSE THINK ACT -->
+<section class="slide" data-title="Sense, think, act" aria-label="Sense, think, act">
+  <header>
+    <p class="kicker">The one idea behind every project</p>
+    <h2>Sense → Think → Act</h2>
+    <p class="lede">A robot is like you. It notices something, decides what to do, then does it. Then it does it all again, many times a second. Pick a project to see its path light up.</p>
+  </header>
+  <div class="ctrl" id="sta-chips" role="group" aria-label="Choose a project"></div>
+  <div class="sta-wrap"><svg id="sta" viewBox="0 0 1000 400" role="img" aria-label="Diagram: sensors on the left feed the brain board in the middle, which drives lights, motors and screens on the right"></svg></div>
+  <div class="sta-says">
+    <div class="card"><h3>Sense</h3><p id="says-sense"></p></div>
+    <div class="card"><h3>Think</h3><p id="says-think"></p></div>
+    <div class="card"><h3>Act</h3><p id="says-act"></p></div>
+  </div>
+</section>
+
+<!-- 4 PARTS -->
+<section class="slide" data-title="Meet the parts" aria-label="Meet the parts">
+  <header>
+    <p class="kicker">The cast</p>
+    <h2>Meet the parts</h2>
+    <p class="lede">Nine small parts do almost everything in the lab. Each one has a body-part nickname so a six-year-old can remember what it does.</p>
+  </header>
+  <div class="parts grow">
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="8" y="8" width="104" height="64" rx="7" fill="#12857a"/><rect x="40" y="26" width="42" height="28" rx="3" fill="#111"/><g fill="#d9c27a"><rect x="14" y="12" width="3" height="3"/><rect x="22" y="12" width="3" height="3"/><rect x="30" y="12" width="3" height="3"/><rect x="14" y="65" width="3" height="3"/><rect x="22" y="65" width="3" height="3"/><rect x="30" y="65" width="3" height="3"/></g><circle class="a-glow" cx="98" cy="20" r="5" fill="#ffd23f"/></svg></div><div><div class="role">The brain</div><h3>Arduino Uno</h3><p>A tiny computer that follows our instructions, over and over.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><circle class="a-glow" cx="60" cy="34" r="26" fill="#ff4d5a" opacity=".5"/><path d="M42 50 V32 a18 18 0 0 1 36 0 V50 Z" fill="#ff4d5a"/><rect x="38" y="50" width="44" height="5" rx="2" fill="#d63a47"/><rect x="50" y="55" width="3" height="18" fill="#ccc"/><rect x="68" y="55" width="3" height="14" fill="#ccc"/></svg></div><div><div class="role">The light</div><h3>LED</h3><p>Glows when electricity flows through it, in red, yellow or green.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><line x1="4" y1="40" x2="38" y2="40" stroke="#ccc" stroke-width="3"/><line x1="82" y1="40" x2="116" y2="40" stroke="#ccc" stroke-width="3"/><rect x="36" y="28" width="48" height="24" rx="10" fill="#d9b779"/><rect x="45" y="28" width="5" height="24" fill="#d63a47"/><rect x="55" y="28" width="5" height="24" fill="#d63a47"/><rect x="65" y="28" width="5" height="24" fill="#7a4a21"/><g fill="#35d0ba"><circle r="3.5" cy="40"><animateMotion dur="2.4s" repeatCount="indefinite" path="M4 0 H116" keyPoints="0;.34;.66;1" keyTimes="0;.3;.7;1" calcMode="linear"/></circle><circle r="3.5" cy="40"><animateMotion dur="2.4s" begin="-.8s" repeatCount="indefinite" path="M4 0 H116" keyPoints="0;.34;.66;1" keyTimes="0;.3;.7;1" calcMode="linear"/></circle><circle r="3.5" cy="40"><animateMotion dur="2.4s" begin="-1.6s" repeatCount="indefinite" path="M4 0 H116" keyPoints="0;.34;.66;1" keyTimes="0;.3;.7;1" calcMode="linear"/></circle></g></svg></div><div><div class="role">The safety valve</div><h3>Resistor</h3><p>Slows the flow so an LED is never hurt. Notice the dots squeeze through.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="8" y="22" width="48" height="36" rx="4" fill="#2a73c4"/><circle cx="22" cy="40" r="10" fill="#c9ccd6"/><circle cx="42" cy="40" r="10" fill="#c9ccd6"/><circle cx="22" cy="40" r="5" fill="#555"/><circle cx="42" cy="40" r="5" fill="#555"/><circle class="a-ring" cx="56" cy="40" r="6" fill="none" stroke="#35d0ba" stroke-width="2.5"/><circle class="a-ring" style="animation-delay:-.9s" cx="56" cy="40" r="6" fill="none" stroke="#35d0ba" stroke-width="2.5"/></svg></div><div><div class="role">The ears</div><h3>Distance sensor</h3><p>Sends a silent “ping” and times the echo to measure how far away things are.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><g class="a-sun"><circle cx="60" cy="38" r="14" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="4" stroke-linecap="round"><line x1="60" y1="10" x2="60" y2="16"/><line x1="60" y1="60" x2="60" y2="66"/><line x1="32" y1="38" x2="38" y2="38"/><line x1="82" y1="38" x2="88" y2="38"/><line x1="40" y1="18" x2="44" y2="22"/><line x1="76" y1="54" x2="80" y2="58"/><line x1="80" y1="18" x2="76" y2="22"/><line x1="44" y1="54" x2="40" y2="58"/></g></g><g class="a-moon"><path d="M70 22 a18 18 0 1 0 0 32 a14 14 0 1 1 0 -32Z" fill="#c9c4ff"/><circle cx="90" cy="20" r="2" fill="#fff"/><circle cx="30" cy="58" r="2" fill="#fff"/></g></svg></div><div><div class="role">The eyes</div><h3>Light sensor</h3><p>Knows whether the room is bright or dark, so fireflies can wake up at night.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="44" y="8" width="16" height="50" rx="8" fill="none" stroke="#c9c4ff" stroke-width="3"/><circle cx="52" cy="62" r="11" fill="#ff4d5a"/><rect class="a-therm" x="49" y="14" width="6" height="46" rx="3" fill="#ff4d5a"/><path d="M92 22 C84 36 80 42 80 50 a12 12 0 0 0 24 0 C104 42 100 36 92 22Z" fill="#4da3ff" class="a-glow"/></svg></div><div><div class="role">The skin</div><h3>Temperature and humidity sensor</h3><p>Feels warm or cold, and damp or dry. Great for the Weather Buddy.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="22" y="36" width="52" height="28" rx="4" fill="#2a73c4"/><rect x="70" y="42" width="10" height="16" fill="#1b4f8d"/><circle cx="60" cy="50" r="5" fill="#c9ccd6"/><g class="a-sweep"><rect x="56" y="12" width="8" height="40" rx="4" fill="#ffd23f"/></g></svg></div><div><div class="role">The arm</div><h3>Servo</h3><p>Turns to an exact angle and stays there: mouths, gates and radar.</p></div></div>
+    <div class="part"><div class="viz"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="84" y="28" width="26" height="24" rx="5" fill="#8d8fa6"/><g class="a-spin"><ellipse cx="60" cy="18" rx="7" ry="16" fill="#35d0ba"/><ellipse cx="60" cy="62" rx="7" ry="16" fill="#35d0ba"/><ellipse cx="38" cy="40" rx="16" ry="7" fill="#35d0ba"/><ellipse cx="82" cy="40" rx="16" ry="7" fill="#35d0ba"/></g><circle cx="60" cy="40" r="6" fill="#12153a"/></svg></div><div><div class="role">The spinner</div><h3>Motor and driver</h3><p>Spins a fan blade. It takes power from batteries, not from the board.</p></div></div>
+    <div class="part"><div class="viz"><div class="lcd" aria-hidden="true"><span>HELLO, FRIEND!</span><span>I SEE YOU :)</span></div></div><div><div class="role">The voice</div><h3>Text screen</h3><p>Shows words and numbers: 16 letters across and 2 lines down.</p></div></div>
+  </div>
+</section>
+
+<!-- 5 ELECTRICITY -->
+<section class="slide" data-title="Electricity like water" aria-label="Electricity like water">
+  <header>
+    <p class="kicker">How electricity works</p>
+    <h2>Electricity is like water in pipes</h2>
+    <p class="lede">Flip the switch and swap the resistor. See why every LED in the lab has a little resistor next to it.</p>
+  </header>
+  <div class="cols wide-left grow">
+    <div>
+      <svg id="circ" viewBox="0 0 600 320" role="img" aria-label="A loop of wire with a battery, a resistor, an LED and a switch. Dots show electricity flowing."></svg>
+      <div class="ctrl" style="margin-top:.6rem">
+        <button class="btn primary" id="sw" aria-pressed="false">Switch is OFF. Turn on</button>
+        <div class="row" id="rchips" role="group" aria-label="Resistor size"></div>
+      </div>
+      <div class="readout">
+        <div>Flow: <span class="big" id="mA">0 mA</span></div>
+        <div style="flex:1;min-width:10rem"><div class="small">LED brightness</div><div class="meterbar"><i id="bri" style="width:0"></i></div></div>
+      </div>
+      <p id="circ-msg" class="callout" style="margin-top:.6rem">Turn the switch on to let electricity flow.</p>
+    </div>
+    <div class="card">
+      <h3>The water picture</h3>
+      <ul class="water" style="margin-top:.5rem">
+        <li><span>🚰</span><span><b>Battery or USB</b> is the pump. It pushes.</span></li>
+        <li><span>🪈</span><span><b>Wire</b> is the pipe.</span></li>
+        <li><span>🔧</span><span><b>Resistor</b> is a narrow section that limits the flow.</span></li>
+        <li><span>🎡</span><span><b>LED</b> is the water wheel. More flow, brighter glow.</span></li>
+        <li><span>🚪</span><span><b>Switch</b> is a tap. Closed means flowing.</span></li>
+      </ul>
+      <p class="small" style="margin-top:.7rem">Numbers are approximate: 5 volts, a red LED that uses about 2 volts, and the rest held back by the resistor. <code>mA</code> means milliamps, thousandths of an amp.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 DISTANCE -->
+<section class="slide" data-title="How the distance sensor sees" aria-label="How the distance sensor sees">
+  <header>
+    <p class="kicker">Mechanism: the “ears”</p>
+    <h2>The distance sensor “sees” with sound</h2>
+    <p class="lede">Like a bat, it shouts a sound too high for us to hear and times the echo. Drag the hand, or use the slider, and watch the clock.</p>
+  </header>
+  <svg id="dist" viewBox="0 0 800 240" role="img" aria-label="A distance sensor on the left sends a sound wave to a hand on the right and listens for the echo"></svg>
+  <div class="ctrl">
+    <label for="dslide" class="small">Distance:</label>
+    <input type="range" id="dslide" min="5" max="100" value="30" aria-describedby="dist-eq">
+    <strong id="dval">30 cm</strong>
+    <button class="chip" data-d="10">10 cm</button><button class="chip" data-d="30">30 cm</button><button class="chip" data-d="70">70 cm</button>
+    <span class="badge" id="dwave">Hand waving at the dice</span>
+  </div>
+  <div class="cols" style="margin-top:.1rem">
+    <div class="eq" id="dist-eq" aria-live="polite">Echo took <b id="eus">1740 µs</b><br>distance = echo time ÷ 58 = <b id="ecm">30 cm</b></div>
+    <div class="card"><h3>In plain words</h3><p class="small" style="color:var(--muted)">Sound travels about 34 centimetres in a thousandth of a second, there and back. Dividing the echo time by 58 turns microseconds into centimetres, and the program does exactly that: <code>echo / 58</code>. The animation is about 500 times slower than real life. Magic Dice rolls when a hand is closer than 15 cm.</p></div>
+  </div>
+</section>
+
+<!-- 7 GALLERY -->
+<section class="slide" data-title="The 18 projects" aria-label="The 18 projects">
+  <header>
+    <p class="kicker">The adventure box</p>
+    <h2>Meet the 18 projects</h2>
+    <p class="lede">Tap a card for the story. Filter by difficulty, or show only the ESP32 magic.</p>
+  </header>
+  <div class="ctrl" id="gal-chips" role="group" aria-label="Filter projects">
+    <button class="chip" data-f="all" aria-pressed="true">All 18</button>
+    <button class="chip" data-f="1" aria-pressed="false">★ easy</button>
+    <button class="chip" data-f="2" aria-pressed="false">★★ medium</button>
+    <button class="chip" data-f="3" aria-pressed="false">★★★ bigger</button>
+    <button class="chip" data-f="esp" aria-pressed="false">ESP32 only</button>
+  </div>
+  <div class="gal" id="gal"></div>
+  <div class="card" id="pdetail" aria-live="polite"></div>
+</section>
+
+<!-- 8 WORKFLOW -->
+<section class="slide" data-title="From idea to play" aria-label="From idea to play">
+  <header>
+    <p class="kicker">The current flow</p>
+    <h2>From idea to play, in six steps</h2>
+    <p class="lede">Every project follows the same path. The grown-up handles the delicate bits; the child has the fun jobs. Tap any step.</p>
+  </header>
+  <div id="wfbar"><i></i></div>
+  <div class="flow6" id="flow6"></div>
+  <div class="card" id="wfdetail" aria-live="polite"></div>
+  <div class="row"><button class="btn" id="wfplay" aria-pressed="true">⏸ Pause tour</button><span class="small">The tour advances by itself until you pick a step.</span></div>
+</section>
+
+<!-- 9 PIPELINE -->
+<section class="slide" data-title="What Upload does" aria-label="What Upload does">
+  <header>
+    <p class="kicker">Mechanism: sending the program</p>
+    <h2>Press Upload: what really happens?</h2>
+    <p class="lede">Your words travel through seven stops before the board starts obeying. Use the arrows or press Play.</p>
+  </header>
+  <div class="pipe" id="pipe">
+    <div id="packet">code</div>
+  </div>
+  <div class="ctrl"><button class="btn" id="pprev" aria-label="Previous stop">◀</button><button class="btn primary" id="pplay">▶ Play</button><button class="btn" id="pnext" aria-label="Next stop">▶</button><span class="small" id="pstep">Stop 1 of 7</span></div>
+  <div class="card" id="pcap" aria-live="polite"></div>
+  <div class="callout">In VS Code this is one click: <b>Terminal → Run Task → Arduino: Upload</b>. Build only, without uploading, is <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</div>
+</section>
+
+<!-- 10 ANATOMY -->
+<section class="slide" data-title="How a project is built" aria-label="How a project is built">
+  <header>
+    <p class="kicker">How it is built</p>
+    <h2>Inside the repository</h2>
+    <p class="lede">Everything lives in one tidy folder on GitHub. Every project has the same three files, so once you know one, you know them all.</p>
+  </header>
+  <div class="cols grow">
+    <div class="tree" id="tree" aria-label="Folder tree"></div>
+    <div style="display:grid;gap:.8rem;align-content:start">
+      <div class="card">
+        <h3>The three files in every project</h3>
+        <ul class="water" style="margin-top:.4rem">
+          <li><span>🧠</span><span><code>.ino</code> is the program. Short, with comments a beginner can follow.</span></li>
+          <li><span>📋</span><span><code>sketch.yaml</code> tells the tools which board it is for.</span></li>
+          <li><span>📖</span><span><code>README.md</code> has the story, parts, wiring table and the child’s job.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What one click in VS Code sets off</h3>
+        <div class="chain" style="margin-top:.5rem"><span class="lk">VS Code task</span><span class="ar">→</span><span class="lk">arduino.ps1</span><span class="ar">→</span><span class="lk">arduino-cli</span><span class="ar">→</span><span class="lk">your board</span></div>
+        <p class="small" style="margin-top:.5rem">The tasks live in <code>.vscode/tasks.json</code>. The helper script finds your board on its USB port and picks the right settings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 TRAFFIC LIGHT -->
+<section class="slide" data-title="Reading a program" aria-label="Reading a program">
+  <header>
+    <p class="kicker">Walk through a real program</p>
+    <h2>P01 Traffic Light, line by line</h2>
+    <p class="lede">The yellow bar shows which line the board is running right now. Press Step to go one line at a time.</p>
+  </header>
+  <div class="cols wide-left grow">
+    <pre class="code" id="tcode" aria-label="Program listing"></pre>
+    <div style="display:grid;gap:.7rem;align-content:start">
+      <svg id="tlight" viewBox="0 0 300 250" class="tl" role="img" aria-label="Traffic light"></svg>
+      <div class="serial" id="tserial" aria-label="Messages the board prints" aria-live="off"></div>
+      <div class="ctrl">
+        <button class="btn primary" id="tplay" aria-pressed="true">⏸ Pause</button>
+        <button class="btn" id="tstep">Step ▶</button>
+        <button class="chip" id="tspeed" aria-pressed="false">Speed ×4</button>
+      </div>
+      <p class="small" id="tnote">Waiting times are random on purpose, so players have to watch.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 PARKING GATE -->
+<section class="slide" data-title="Parking Gate simulator" aria-label="Parking Gate simulator">
+  <header>
+    <p class="kicker">Try it: a working simulator</p>
+    <h2>P11 Parking Gate</h2>
+    <p class="lede">This runs the same rules as the real program. Drive the car up, or drag the slider, and see what the board decides.</p>
+  </header>
+  <svg id="park" viewBox="0 0 800 260" role="img" aria-label="A toy car park with a barrier gate, sensor, and three lights"></svg>
+  <div class="ctrl">
+    <label for="pslide" class="small">Car distance from sensor:</label>
+    <input type="range" id="pslide" min="2" max="60" value="60">
+    <strong id="pdist">60 cm</strong>
+    <button class="btn primary" id="pdrive">🚗 Drive through</button>
+  </div>
+  <div class="cols">
+    <div class="card"><div class="statebox" id="pstate">Waiting for a car</div><p class="small" id="pexplain" style="color:var(--muted);margin-top:.2rem"></p><p class="small" style="margin-top:.4rem">Cars so far: <b id="pcars">0</b></p></div>
+    <div class="card"><h3>The rules in the code</h3><p class="small" style="color:var(--muted)">Car closer than <code>CAR_CM</code> (10 cm)? Lift the gate to 100°, then show green. Close only after <b>2 clear seconds</b>, flash yellow three times, lower the gate, show red. The sensor takes the middle of three readings to ignore glitches.</p></div>
+  </div>
+</section>
+
+<!-- 13 PHONE LIGHTS -->
+<section class="slide" data-title="Phone Lights" aria-label="Phone Lights">
+  <header>
+    <p class="kicker">ESP32: messages through the air</p>
+    <h2>E02 Phone Lights: no wires, no internet</h2>
+    <p class="lede">The board makes its own little Wi-Fi network. No internet and no router. Press the phone’s buttons and watch the request fly across.</p>
+  </header>
+  <div class="p13 grow">
+    <div class="phone" aria-label="Phone showing the control page"><div class="url">http://192.168.4.1</div><strong style="font-size:.85rem">My Magic Lights</strong>
+      <button class="pb" data-led="0" style="background:#e53935">Red</button>
+      <button class="pb" data-led="1" style="background:#fbc02d;color:#2b2100">Yellow</button>
+      <button class="pb" data-led="2" style="background:#43a047">Green</button>
+      <button class="pb" id="pbparty" style="background:#8e24aa">PARTY!</button></div>
+    <div class="lane" aria-hidden="true">
+      <svg viewBox="0 0 300 120" preserveAspectRatio="none"><g fill="none" stroke="#35d0ba" stroke-width="3" stroke-linecap="round"><path d="M120 30 a42 42 0 0 1 0 60" opacity=".35"/><path d="M140 14 a64 64 0 0 1 0 92" opacity=".25"/><path d="M160 0 a86 86 0 0 1 0 120" opacity=".15"/></g></svg>
+      <div class="pkt" id="pkt">GET /toggle?led=0</div>
+    </div>
+    <div class="board"><strong>ESP32</strong><div class="small" style="color:#bff2e9">Wi-Fi: “LittleInventor”</div>
+      <div class="leds"><span class="led" style="color:#ff4d5a" id="el0"></span><span class="led" style="color:#ffd23f" id="el1"></span><span class="led" style="color:#3ddc84" id="el2"></span></div>
+      <div class="small" style="color:#bff2e9" id="elog">Waiting…</div></div>
+  </div>
+  <div class="cols">
+    <ol class="nums small" style="color:var(--muted)">
+      <li><span>The board starts its own Wi-Fi and a tiny web server.</span></li>
+      <li><span>The phone joins that Wi-Fi and opens <code>192.168.4.1</code>.</span></li>
+      <li><span>The board sends back a page with big coloured buttons.</span></li>
+      <li><span>A button press asks <code>/toggle?led=1</code>. The board flips that pin on or off.</span></li>
+    </ol>
+    <p class="callout warn">Change the Wi-Fi password in the code before you use it. The one in the repository is public.</p>
+  </div>
+</section>
+
+<!-- 14 TOUCH -->
+<section class="slide" data-title="Magic Touch Lamp" aria-label="Magic Touch Lamp">
+  <header>
+    <p class="kicker">ESP32: a switch with no switch</p>
+    <h2>E01 Magic Touch Lamp</h2>
+    <p class="lede">Your finger carries a tiny bit of electricity. The board notices it on a foil-tipped wire. Hold the button below as if it were the foil.</p>
+  </header>
+  <div class="cols wide-left grow">
+    <div>
+      <svg id="tgraph" viewBox="0 0 640 260" role="img" aria-label="Live graph of the touch reading. It drops when the foil is touched."></svg>
+      <div class="ctrl" style="margin-top:.6rem"><button class="touchbtn" id="tbtn">Hold to touch the foil</button><span class="small">or hold <kbd>Space</kbd></span></div>
+      <p class="small">The numbers are illustrative. Real readings depend on your board and wire.</p>
+    </div>
+    <div style="display:grid;gap:.7rem;align-content:start">
+      <div class="card"><h3>Lamp mode</h3><div class="modes" id="modes" style="margin:.4rem 0"></div>
+        <div class="row" style="gap:1rem;margin-top:.4rem"><span class="led-dot" id="tl0"></span><span class="led-dot" id="tl1"></span><span class="led-dot" id="tl2"></span></div></div>
+      <div class="card"><h3>How the program decides</h3><ol class="small" style="margin:.2rem 0 0 1.1rem;padding:0;color:var(--muted)"><li>At start-up it listens for about a second to learn the <b>untouched</b> reading.</li><li>If the reading drops below <b>60%</b> of that, it is a touch.</li><li>It must be true twice in a row, so a flicker doesn’t count.</li><li>Each new touch moves to the next light show.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 COMPARE -->
+<section class="slide" data-title="Two brains" aria-label="Two brains">
+  <header>
+    <p class="kicker">Two brain boards</p>
+    <h2>Arduino Uno vs ESP32</h2>
+    <p class="lede">The Uno is the friendly all-rounder for the 16 sensor games. The ESP32 is the faster cousin with wireless and touch for the two magic projects.</p>
+  </header>
+  <table class="cmp grow" id="cmp">
+    <thead><tr><th></th><th>Arduino Uno</th><th>ESP32</th></tr></thead>
+    <tbody>
+      <tr><td>Speed</td><td>16 MHz<div class="bar" data-w="6.7"></div></td><td>up to 240 MHz<div class="bar esp" data-w="100"></div></td></tr>
+      <tr><td>Room for our program</td><td>32 KB<div class="bar" data-w="2.5"></div></td><td>about 1.3 MB<div class="bar esp" data-w="100"></div></td></tr>
+      <tr><td>Pin voltage</td><td>5 V</td><td>3.3 V. Careful with 5 V sensors.</td></tr>
+      <tr><td>Wireless</td><td>None</td><td>Wi-Fi and Bluetooth</td></tr>
+      <tr><td>Touch sensing</td><td>Needs extra parts</td><td>Built in on some pins</td></tr>
+      <tr><td>Used by</td><td>P01 to P16</td><td>E01 and E02</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Bars are drawn to scale against the ESP32. Program room comes from our own build output. Speeds are the makers’ published figures.</p>
+</section>
+
+<!-- 16 PARTS CHART -->
+<section class="slide" data-title="Which parts power which projects" aria-label="Which parts power which projects">
+  <header>
+    <p class="kicker">By the numbers</p>
+    <h2>One cheap part powers most of the fun</h2>
+    <p class="lede">The distance sensor appears in 12 of the 18 projects, tied with the LEDs. Buy those two first and most of the lab opens up.</p>
+  </header>
+  <div class="ctrl"><button class="chip" id="tabtoggle16" aria-pressed="false">Show as table</button></div>
+  <div class="cols grow" id="c16">
+    <div class="chart" id="hm-card"><h3>Which parts each project needs</h3><p class="sub">Filled = needed. Outlined = optional. Hover or focus a cell.</p><div class="hm" id="hm" role="table" aria-label="Parts needed by each project"></div>
+      <div class="legend"><span><b style="background:var(--series)"></b>needed</span><span><b class="hatch"></b>optional</span></div></div>
+    <div class="chart" id="hb-card"><h3>Projects that use each part</h3><p class="sub">Out of 18 projects.</p><div class="hb" id="hb"></div>
+      <div class="legend"><span><b style="background:var(--series)"></b>needed</span><span><b style="background:var(--series-soft)"></b>optional extra</span></div></div>
+  </div>
+  <div class="chart" id="t16" hidden><h3>Parts by project (table view)</h3><div id="t16body" style="overflow:auto"></div></div>
+</section>
+
+<!-- 17 SIZE CHART -->
+<section class="slide" data-title="How big are the programs" aria-label="How big are the programs">
+  <header>
+    <p class="kicker">By the numbers</p>
+    <h2 id="h17">The programs are tiny</h2>
+    <p class="lede" id="l17"></p>
+  </header>
+  <div class="ctrl"><button class="chip" id="tabtoggle17" aria-pressed="false">Show as table</button></div>
+  <div class="cols wide-left grow">
+    <div class="chart" id="sz-card"><h3>Program size on the Arduino Uno</h3><p class="sub">Share of the board’s 32,256 bytes of program space. Measured by compiling each project.</p>
+      <div class="sz" id="sz"></div>
+      <div class="axis"><div></div><div><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100% of the Uno</span></div></div></div>
+    <div style="display:grid;gap:.7rem;align-content:start">
+      <div class="tile"><div class="num" id="bigmax">0</div><div class="lab" id="bigmaxl">of the Uno’s program space is used by the biggest project</div></div>
+      <div class="card"><h3>ESP32 projects</h3><div class="mlist" id="espm" style="margin-top:.6rem"></div></div>
+    </div>
+  </div>
+  <div class="chart" id="t17" hidden><h3>Program sizes (table view)</h3><div id="t17body" style="overflow:auto"></div></div>
+</section>
+
+<!-- 18 SAFETY -->
+<section class="slide" data-title="Safety" aria-label="Safety">
+  <header>
+    <p class="kicker">Built in from day one</p>
+    <h2><span class="shield" style="display:inline-block">🛡️</span> Safety rules</h2>
+    <p class="lede">Every project runs from USB or AA batteries. Nothing here plugs into the wall.</p>
+  </header>
+  <div class="safe grow">
+    <div class="card"><span class="ic">🧑‍🔧</span><h3>A grown-up does the wiring</h3><p class="small" style="color:var(--muted)">And stays close whenever the board has power.</p></div>
+    <div class="card"><span class="ic">🔌</span><h3>Unplug before you change</h3><p class="small" style="color:var(--muted)">Disconnect USB and batteries before moving any wire.</p></div>
+    <div class="card"><span class="ic">🔋</span><h3>Only USB or AA batteries</h3><p class="small" style="color:var(--muted)">No wall power, no loose lithium cells, no heating parts.</p></div>
+    <div class="card"><span class="ic">🌀</span><h3>Motors use batteries</h3><p class="small" style="color:var(--muted)">A motor takes its power from a battery pack through its driver, never straight from a board pin.</p></div>
+    <div class="card"><span class="ic">⚡</span><h3>ESP32 pins are 3.3 V</h3><p class="small" style="color:var(--muted)">Never connect a 5 V sensor’s ECHO wire straight to an ESP32.</p></div>
+    <div class="card"><span class="ic">🪙</span><h3>Foil only on USB power</h3><p class="small" style="color:var(--muted)">The Magic Touch foil is touched only while the board runs from USB, and joins nothing else.</p></div>
+  </div>
+</section>
+
+<!-- 19 STATUS -->
+<section class="slide" data-title="How we know it works" aria-label="How we know it works">
+  <header>
+    <p class="kicker">An honest status report</p>
+    <h2>What we have checked, and what we haven’t</h2>
+    <p class="lede">Every program compiles. Only a few have met real hardware so far, and we would rather say so than pretend.</p>
+  </header>
+  <div class="cols grow">
+    <ul class="stat-list" id="statlist">
+      <li><span>✅</span><span><b>All 20 programs compile</b> for their boards: 18 projects plus two board tests.</span></li>
+      <li><span>✅</span><span><b>Every link in the guides works.</b> 117 checked, none broken.</span></li>
+      <li><span>✅</span><span><b>The upload route works on a real Uno</b> through VS Code: a board test and Traffic Light.</span></li>
+      <li><span>⚠️</span><span><b>Most projects haven’t been built with real parts yet.</b> The wiring tables and thresholds come from careful reading, not from a test bench.</span></li>
+      <li><span>⚠️</span><span><b>The ESP32 hasn’t been connected yet.</b> Its two projects compile but haven’t run.</span></li>
+    </ul>
+    <div class="card mlist" id="meters">
+      <div class="ml"><div class="top"><span>Compile check</span><span>20 of 20</span></div><div class="trk"><i data-w="100" style="background:var(--green)"></i></div></div>
+      <div class="ml"><div class="top"><span>Uploaded to a real board</span><span>2 of 20</span></div><div class="trk"><i data-w="10" style="background:var(--orange)"></i></div></div>
+      <div class="ml"><div class="top"><span>Built and played with real parts</span><span>waiting for you</span></div><div class="trk"><i data-w="0" style="background:var(--pink)"></i></div></div>
+      <p class="small">Build one and tell us how it went. Honest reports are the most useful contribution.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 20 START -->
+<section class="slide" data-title="Get started" aria-label="Get started">
+  <header>
+    <p class="kicker">Your turn</p>
+    <h2>Get started in an evening</h2>
+    <p class="lede">Everything is free and open source. Pick a first project and have a light blinking tonight.</p>
+  </header>
+  <div class="cols grow">
+    <ol class="nums">
+      <li><div><h3>Get the lab</h3><div class="cmd" data-cmd="git clone https://github.com/atiproy/little-inventor-lab.git">git clone https://github.com/atiproy/little-inventor-lab.git<button class="btn">Copy</button></div></div></li>
+      <li><div><h3>Install the tools</h3><p class="small" style="color:var(--muted)">VS Code, the Arduino command-line tool and the board support. The setup guide lists each command.</p></div></li>
+      <li><div><h3>Check your board</h3><div class="cmd" data-cmd="arduino-cli compile uno/P01_TrafficLight">arduino-cli compile uno/P01_TrafficLight<button class="btn">Copy</button></div></div></li>
+      <li><div><h3>Build Traffic Light</h3><p class="small" style="color:var(--muted)">Three LEDs, three resistors, one story. Then pick the next adventure from the path in the README.</p></div></li>
+    </ol>
+    <div class="links">
+      <a href="https://github.com/atiproy/little-inventor-lab" target="_blank" rel="noopener">📦 Repository<small>All the code</small></a>
+      <a href="https://github.com/atiproy/little-inventor-lab/blob/main/docs/PARENT_GUIDE.md" target="_blank" rel="noopener">🧑‍🔧 Parent guide<small>Safety and explanations</small></a>
+      <a href="https://github.com/atiproy/little-inventor-lab/blob/main/docs/SETUP.md" target="_blank" rel="noopener">🛠️ Setup<small>Tools and boards</small></a>
+      <a href="https://github.com/atiproy/little-inventor-lab/blob/main/docs/WIRING.md" target="_blank" rel="noopener">🔌 Wiring<small>Pin map and tables</small></a>
+      <a href="https://github.com/atiproy/little-inventor-lab/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">🤝 Contribute<small>Add a project</small></a>
+      <a href="https://github.com/atiproy/little-inventor-lab/issues" target="_blank" rel="noopener">💬 Tell us<small>Report a build</small></a>
+    </div>
+  </div>
+  <p class="lede" style="text-align:center;margin:0 auto;font-size:1.3rem">Happy inventing! 🚦✨🤖</p>
+</section>
+
+</div>
+
+<nav id="bar" aria-label="Presentation controls">
+  <button class="btn" id="prev" aria-label="Previous slide">← Back</button>
+  <button class="btn primary" id="next" aria-label="Next slide">Next →</button>
+  <span id="count" aria-live="polite">1 / 20</span>
+  <label class="sr" for="jump">Jump to slide</label>
+  <select id="jump" class="opt"></select>
+  <span class="spacer"></span>
+  <button class="btn opt" id="anim" aria-pressed="false" title="Pause or play the looping animations (P)">⏸ Animations</button>
+  <button class="btn opt" id="fs" title="Full screen (F)">⛶</button>
+</nav>
+<div id="tip" role="tooltip"></div>
+<script>
+(() => {
+'use strict';
+/* ============ helpers ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function H(tag, props, parent) { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'text') e.textContent = props[k]; else if (k === 'class') e.className = props[k]; else e.setAttribute(k, props[k]); } if (parent) parent.appendChild(e); return e; }
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = t => 1 - Math.pow(1 - t, 3);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = { paused: reduce };
+const slides = $$('.slide');
+const N = slides.length;
+const mods = {};
+let cur = -1;
+
+/* ============ data ============ */
+const SIZES = [{"name":"E01_MagicTouch","board":"esp32","bytes":305093,"max":1310720},{"name":"E02_PhoneLights","board":"esp32","bytes":994468,"max":1310720},{"name":"P01_TrafficLight","board":"uno","bytes":2768,"max":32256},{"name":"P02_Firefly","board":"uno","bytes":3768,"max":32256},{"name":"P03_SleepingDragon","board":"uno","bytes":2942,"max":32256},{"name":"P04_HungryMonster","board":"uno","bytes":3906,"max":32256},{"name":"P05_RobotFriend","board":"uno","bytes":4474,"max":32256},{"name":"P06_WeatherBuddy","board":"uno","bytes":9828,"max":32256},{"name":"P07_MagicFan","board":"uno","bytes":3234,"max":32256},{"name":"P08_SecretCode","board":"uno","bytes":2742,"max":32256},{"name":"P09_MagicDice","board":"uno","bytes":6354,"max":32256},{"name":"P10_RulerChallenge","board":"uno","bytes":6986,"max":32256},{"name":"P11_ParkingGate","board":"uno","bytes":5646,"max":32256},{"name":"P12_QuickHands","board":"uno","bytes":6664,"max":32256},{"name":"P13_CopycatLights","board":"uno","bytes":7298,"max":32256},{"name":"P14_TreasureRadar","board":"uno","bytes":4036,"max":32256},{"name":"P15_RocketLaunch","board":"uno","bytes":6612,"max":32256},{"name":"P16_RainbowHand","board":"uno","bytes":5142,"max":32256}];
+const PROJECTS = [
+ {id:'P01',dir:'uno/P01_TrafficLight',t:'Traffic Light',e:'🚦',s:1,n:'3 LEDs',story:'The toy cars keep crashing. They need us to build a traffic light.',job:'Push the LEDs into the holes you point to, and draw a road on paper.'},
+ {id:'P02',dir:'uno/P02_Firefly',t:'Sleepy Fireflies',e:'✨',s:1,n:'Light sensor',story:'These fireflies are shy. They only come out at night.',job:'Make “night” by cupping both hands over the sensor.'},
+ {id:'P03',dir:'uno/P03_SleepingDragon',t:'Sleeping Dragon',e:'🐉',s:2,n:'Distance sensor',story:'A dragon is asleep. Can you creep close without waking it?',job:'Stick a paper dragon next to the sensor, then sneak up with a toy or a hand.'},
+ {id:'P04',dir:'uno/P04_HungryMonster',t:'Hungry Monster',e:'👾',s:2,n:'Servo',story:'This monster has not had breakfast.',job:'Decorate the box as a monster and help tape a light cardboard jaw to the servo arm.'},
+ {id:'P05',dir:'uno/P05_RobotFriend',t:'Robot Friend',e:'🤖',s:3,n:'Text screen',story:'The robot is asleep. It wakes up when it sees you.',job:'Build a cardboard robot head around the screen and give the robot a name.'},
+ {id:'P06',dir:'uno/P06_WeatherBuddy',t:'Weather Buddy',e:'🌦️',s:3,n:'Temperature and humidity',story:'Our robot can feel the weather.',job:'Breathe gently on the sensor.'},
+ {id:'P07',dir:'uno/P07_MagicFan',t:'Magic Fan',e:'🌀',s:3,n:'Motor and driver',story:'You have fan powers. Move your hand closer to make more wind.',job:'Cut a soft paper or foam blade and decorate it.'},
+ {id:'P08',dir:'uno/P08_SecretCode',t:'Secret Code',e:'🕵️',s:1,n:'Morse code',story:'A spy is sending us a message with a blinking light. Can we crack it?',job:'Call out “short!” or “long!” for each blink while you write down dots and dashes.'},
+ {id:'P09',dir:'uno/P09_MagicDice',t:'Magic Dice',e:'🎲',s:3,n:'Wave control',story:'We lost the dice for our board game. Let’s make a magic one.',job:'Wave to roll, read the number and count the stars.'},
+ {id:'P10',dir:'uno/P10_RulerChallenge',t:'Ruler Challenge',e:'📏',s:3,n:'Measuring game',story:'The robot has a puzzle: can your hand find exactly the right spot?',job:'Move a hand or a flat book until the light turns green, and hold still.'},
+ {id:'P11',dir:'uno/P11_ParkingGate',t:'Parking Gate',e:'🅿️',s:2,n:'Automatic barrier',story:'The toy car park needs a gate that opens by itself.',job:'Build a car park from a cereal box and drive up to the gate.'},
+ {id:'P12',dir:'uno/P12_QuickHands',t:'Quick Hands',e:'⚡',s:2,n:'Reaction timer',story:'Who has the fastest hands in the house?',job:'Wait on red, then cover the sensor as soon as green appears.'},
+ {id:'P13',dir:'uno/P13_CopycatLights',t:'Copycat Lights',e:'🧠',s:2,n:'Memory game',story:'The lights are playing copycat. Can you repeat what they do?',job:'Draw three coloured stripes on paper in front of the sensor, then hold a hand over each in turn.'},
+ {id:'P14',dir:'uno/P14_TreasureRadar',t:'Treasure Radar',e:'📡',s:3,n:'Moving sensor',story:'Treasure is hidden somewhere around us. The radar will find it.',job:'Hide a toy within reach of the radar and watch it search.'},
+ {id:'P15',dir:'uno/P15_RocketLaunch',t:'Rocket Launch',e:'🚀',s:3,n:'Everything together',story:'Mission control to astronaut: the rocket is ready for you.',job:'Hold a hand on the launch pad until the fuel bar fills, then shout the countdown.'},
+ {id:'P16',dir:'uno/P16_RainbowHand',t:'Rainbow Hand',e:'🌈',s:2,n:'RGB LED',story:'Your hand is a magic paintbrush.',job:'Move a hand up and down and name each colour.'},
+ {id:'E01',dir:'esp32/E01_MagicTouch',t:'Magic Touch Lamp',e:'🪄',s:1,n:'Touch sensing',story:'This lamp has no switch. It only listens to magic fingers.',job:'Wrap the foil into a magic wand or a button shape.'},
+ {id:'E02',dir:'esp32/E02_PhoneLights',t:'Phone Lights',e:'📱',s:2,n:'Wi-Fi',story:'Let’s control the lights from across the room.',job:'Press the big coloured buttons on the phone and try the PARTY button.'}
+];
+const BYID = {}; PROJECTS.forEach(p => BYID[p.id] = p);
+const REPO = 'https://github.com/atiproy/little-inventor-lab';
+const COLS = [['led','LEDs','LEDs'],['dist','Dist.','Distance sensor'],['lcd','LCD','Text screen'],['servo','Servo','Servo'],['light','Light','Light sensor'],['dht','Temp','Temperature and humidity sensor'],['motor','Motor','Motor and driver'],['rgb','RGB','RGB LED'],['esp','ESP32','ESP32 board']];
+// r = needed, o = optional
+const MATRIX = {
+ P01:{led:'r'}, P02:{led:'r',light:'r'}, P03:{led:'r',dist:'r'}, P04:{dist:'r',servo:'r'}, P05:{dist:'r',lcd:'r'}, P06:{lcd:'r',dht:'r'},
+ P07:{dist:'r',motor:'r'}, P08:{led:'r'}, P09:{dist:'r',lcd:'r',led:'o'}, P10:{led:'r',dist:'r',lcd:'r'}, P11:{led:'r',dist:'r',servo:'r'},
+ P12:{led:'r',dist:'r',lcd:'o'}, P13:{led:'r',dist:'r',lcd:'o'}, P14:{led:'r',dist:'r',servo:'r'}, P15:{led:'r',dist:'r',lcd:'r',motor:'o'},
+ P16:{dist:'r',rgb:'r'}, E01:{led:'r',esp:'r'}, E02:{led:'r',esp:'r'}
+};
+
+/* ============ tooltip ============ */
+const tip = $('#tip');
+function tipShow(x, y, title, sub) {
+  tip.textContent = '';
+  H('strong', { text: title }, tip);
+  if (sub) H('span', { text: sub }, tip);
+  tip.classList.add('show');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y + 14;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top + h > innerHeight - 8) top = y - h - 14;
+  tip.style.left = Math.max(8, left) + 'px'; tip.style.top = Math.max(8, top) + 'px';
+}
+function tipHide() { tip.classList.remove('show'); }
+function bindTip(el, fn) {
+  el.addEventListener('pointermove', e => { const [t, s] = fn(); tipShow(e.clientX, e.clientY, t, s); });
+  el.addEventListener('pointerleave', tipHide);
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); const [t, s] = fn(); tipShow(r.left + r.width / 2, r.top, t, s); });
+  el.addEventListener('blur', tipHide);
+}
+
+/* ============ engine ============ */
+function applyPause() {
+  document.body.classList.toggle('paused', state.paused);
+  $$('svg').forEach(s => { try { state.paused ? s.pauseAnimations() : s.unpauseAnimations(); } catch (e) {} });
+  const b = $('#anim');
+  b.textContent = state.paused ? '▶ Animations' : '⏸ Animations';
+  b.setAttribute('aria-label', state.paused ? 'Play looping animations' : 'Pause looping animations');
+}
+function show(i) {
+  i = clamp(i, 0, N - 1);
+  if (i === cur) return;
+  const prev = cur; cur = i;
+  tipHide();
+  slides.forEach((s, k) => {
+    s.classList.toggle('active', k === i);
+    s.classList.toggle('before', k < i);
+    s.toggleAttribute('inert', k !== i);
+    s.setAttribute('aria-hidden', k !== i ? 'true' : 'false');
+  });
+  if (prev >= 0 && mods[prev] && mods[prev].leave) mods[prev].leave();
+  slides[i].scrollTop = 0;
+  if (mods[i] && mods[i].enter) mods[i].enter();
+  $('#count').textContent = (i + 1) + ' / ' + N;
+  $('#progress').style.width = (i / (N - 1) * 100) + '%';
+  $('#jump').value = String(i);
+  $('#prev').disabled = i === 0; $('#next').disabled = i === N - 1;
+  document.title = slides[i].dataset.title + ' · Little Inventor Lab';
+  if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const m = mods[cur];
+  if (m && m.tick && !document.hidden) m.tick(dt, now / 1000);
+  requestAnimationFrame(frame);
+}
+
+/* ============ 2 what ============ */
+mods[1] = {
+  enter() { this.t = 0; this.nums = $$('.num[data-count]', slides[1]); if (reduce) this.nums.forEach(n => n.textContent = n.dataset.count); },
+  tick(dt) {
+    if (reduce || this.t > 1.2) return;
+    this.t += dt;
+    const k = ease(clamp(this.t / 1, 0, 1));
+    this.nums.forEach(n => n.textContent = Math.round(+n.dataset.count * k));
+  }
+};
+
+/* ============ 3 sense think act ============ */
+(function () {
+  const svg = $('#sta');
+  const sensors = [['dist','Distance sensor','the ears','👂'],['light','Light sensor','the eyes','👀'],['temp','Temp & humidity','the skin','🌡️'],['touch','Touch wire (ESP32)','the fingers','☝️']];
+  const acts = [['led','LEDs','the lights','💡'],['servo','Servo','the arm','🦾'],['motor','Motor and fan','the spinner','🌀'],['screen','Text screen','the voice','💬']];
+  const ys = [40, 128, 216, 304];
+  const byk = {};
+  S('text', { x: 125, y: 24, class: 'col-label', 'text-anchor': 'middle' }, svg).textContent = 'SENSE';
+  S('text', { x: 500, y: 24, class: 'col-label', 'text-anchor': 'middle' }, svg).textContent = 'THINK';
+  S('text', { x: 875, y: 24, class: 'col-label', 'text-anchor': 'middle' }, svg).textContent = 'ACT';
+  const linkLayer = S('g', {}, svg);
+  function node(x, y, w, h, k, emoji, name, sub, cls) {
+    const g = S('g', { class: 'node ' + cls, 'data-k': k }, svg);
+    S('rect', { x, y, width: w, height: h, rx: 16 }, g);
+    S('text', { x: x + 36, y: y + h / 2 + 12, 'font-size': 34, 'text-anchor': 'middle' }, g).textContent = emoji;
+    S('text', { x: x + 70, y: y + h / 2 - 3, 'font-size': 21, 'font-weight': 700, fill: '#fff' }, g).textContent = name;
+    S('text', { x: x + 70, y: y + h / 2 + 20, 'font-size': 16, fill: '#d3cfff' }, g).textContent = sub;
+    byk[k] = g;
+  }
+  function link(d, k, dir) {
+    const g = S('g', { class: 'link', 'data-k': k }, linkLayer);
+    S('path', { d }, g);
+    const c = S('circle', { r: 8, fill: '#ffd23f' }, g);
+    const kp = dir === 'in' ? '0;1;1' : '0;0;1';
+    S('animateMotion', { dur: '1.6s', repeatCount: 'indefinite', path: d, keyPoints: kp, keyTimes: '0;.5;1', calcMode: 'linear' }, c);
+    S('animate', { attributeName: 'opacity', values: dir === 'in' ? '1;1;0;0' : '0;0;1;1', keyTimes: dir === 'in' ? '0;.48;.5;1' : '0;.5;.52;1', dur: '1.6s', repeatCount: 'indefinite' }, c);
+    byk[k] = g;
+  }
+  sensors.forEach((s, i) => { const yc = ys[i] + 36; link(`M240 ${yc} C 320 ${yc}, 320 200, 390 200`, 's-' + s[0], 'in'); });
+  acts.forEach((a, i) => { const yc = ys[i] + 36; link(`M610 200 C 690 200, 690 ${yc}, 760 ${yc}`, 'a-' + a[0], 'out'); });
+  sensors.forEach((s, i) => node(10, ys[i], 230, 72, 'n-s-' + s[0], s[3], s[1], s[2], 'sense'));
+  acts.forEach((a, i) => node(760, ys[i], 230, 72, 'n-a-' + a[0], a[3], a[1], a[2], 'act'));
+  const b = S('g', { class: 'node brain on', 'data-k': 'brain' }, svg);
+  S('rect', { x: 390, y: 120, width: 220, height: 160, rx: 22 }, b);
+  S('text', { x: 500, y: 168, 'font-size': 44, 'text-anchor': 'middle' }, b).textContent = '🧠';
+  S('text', { x: 500, y: 208, 'font-size': 22, 'font-weight': 800, 'text-anchor': 'middle', fill: '#fff' }, b).textContent = 'The brain board';
+  S('text', { x: 500, y: 234, 'font-size': 16, 'text-anchor': 'middle', fill: '#d3cfff' }, b).textContent = 'Arduino Uno or ESP32';
+  S('text', { x: 500, y: 260, 'font-size': 15, 'text-anchor': 'middle', fill: '#ffd23f', 'font-family': 'Consolas, monospace' }, b).textContent = 'void loop() { … }';
+  const EX = [
+   ['dragon','🐉 Sleeping Dragon','dist','led','The distance sensor measures how far you are.','Closer than 30 cm? The dragon stirs. Closer than 12 cm? ROAR!','Green LED means asleep, yellow means stirring, flashing means awake.'],
+   ['monster','👾 Hungry Monster','dist','servo','The distance sensor notices food held close.','Is the food near? Then open the mouth.','The servo opens the cardboard jaw, and chomps when the food is pulled away.'],
+   ['fireflies','✨ Sleepy Fireflies','light','led','The light sensor feels how bright the room is.','Is it much darker than when we started?','The LED fireflies wake up when the room goes dark.'],
+   ['weather','🌦️ Weather Buddy','temp','screen','The sensor feels the temperature and the damp in the air.','Read the numbers, then get them ready as words.','The screen shows the temperature and humidity.'],
+   ['fan','🌀 Magic Fan','dist','motor','The distance sensor measures how close your hand is.','The closer the hand, the faster the fan should spin.','The motor drives a paper fan blade. More wind as you come closer.'],
+   ['touch','🪄 Magic Touch Lamp','touch','led','The touch wire feels a finger.','Did the reading fall below 60% of normal, twice in a row?','The next light show begins: red, yellow, green, all, dancing.']
+  ];
+  const chips = $('#sta-chips');
+  function pick(i) {
+    const e = EX[i];
+    $$('.node:not(.brain)', svg).forEach(n => n.classList.remove('on'));
+    $$('.link', svg).forEach(n => n.classList.remove('on'));
+    [byk['n-s-' + e[2]], byk['n-a-' + e[3]], byk['s-' + e[2]], byk['a-' + e[3]]].forEach(n => n.classList.add('on'));
+    $('#says-sense').textContent = e[4]; $('#says-think').textContent = e[5]; $('#says-act').textContent = e[6];
+    $$('.chip', chips).forEach((c, k) => c.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
+  }
+  EX.forEach((e, i) => { const c = H('button', { class: 'chip', text: e[1], 'aria-pressed': 'false' }, chips); c.addEventListener('click', () => pick(i)); });
+  pick(0);
+})();
+
+/* ============ 5 circuit ============ */
+(function () {
+  const svg = $('#circ');
+  const LOOP = 'M100 70 H500 V250 H100 Z';
+  const wire = S('path', { d: LOOP, fill: 'none', stroke: '#7a76c0', 'stroke-width': 6, 'stroke-linejoin': 'round' }, svg);
+  const L = wire.getTotalLength();
+  const bg = '#231f58';
+  S('rect', { x: 70, y: 124, width: 60, height: 72, fill: bg }, svg);
+  S('line', { x1: 78, y1: 138, x2: 122, y2: 138, stroke: '#fff', 'stroke-width': 5 }, svg);
+  S('line', { x1: 90, y1: 158, x2: 110, y2: 158, stroke: '#fff', 'stroke-width': 5 }, svg);
+  S('text', { x: 10, y: 124, 'font-size': 15, fill: '#d3cfff' }, svg).textContent = '+';
+  S('text', { x: 20, y: 215, 'font-size': 14, fill: '#d3cfff' }, svg).textContent = 'USB or';
+  S('text', { x: 20, y: 232, 'font-size': 14, fill: '#d3cfff' }, svg).textContent = 'battery';
+  S('text', { x: 20, y: 160, 'font-size': 20, 'font-weight': 700, fill: '#fff' }, svg).textContent = '5 V';
+  S('rect', { x: 236, y: 46, width: 128, height: 50, fill: bg }, svg);
+  S('polyline', { points: '240,70 262,70 268,52 280,88 292,52 304,88 316,52 328,88 334,70 360,70', fill: 'none', stroke: '#ff9f1c', 'stroke-width': 5, 'stroke-linejoin': 'round' }, svg);
+  const rtxt = S('text', { x: 300, y: 36, 'font-size': 16, 'text-anchor': 'middle', fill: '#ffc977', 'font-weight': 700 }, svg);
+  S('rect', { x: 468, y: 118, width: 64, height: 84, fill: bg }, svg);
+  const glow = S('circle', { cx: 500, cy: 160, r: 44, fill: '#ff4d5a', opacity: 0 }, svg);
+  const led = S('circle', { cx: 500, cy: 160, r: 24, fill: '#ff4d5a', opacity: .2, stroke: '#ff4d5a', 'stroke-width': 3 }, svg);
+  const burnt = S('text', { x: 500, y: 169, 'font-size': 26, 'text-anchor': 'middle', fill: '#ddd', opacity: 0 }, svg); burnt.textContent = '✖';
+  S('text', { x: 538, y: 165, 'font-size': 16, fill: '#d3cfff' }, svg).textContent = 'LED';
+  S('rect', { x: 246, y: 226, width: 108, height: 48, fill: bg }, svg);
+  S('circle', { cx: 262, cy: 250, r: 6, fill: '#fff' }, svg);
+  S('circle', { cx: 338, cy: 250, r: 6, fill: '#fff' }, svg);
+  const lever = S('line', { x1: 262, y1: 250, x2: 338, y2: 250, stroke: '#35d0ba', 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
+  S('text', { x: 300, y: 296, 'font-size': 16, 'text-anchor': 'middle', fill: '#d3cfff' }, svg).textContent = 'switch';
+  const dots = [];
+  for (let i = 0; i < 16; i++) dots.push(S('circle', { r: 5, fill: '#35d0ba', opacity: 0 }, svg));
+  const OPTS = [{k:'none',l:'No resistor',R:0},{k:'220',l:'220 Ω',R:220},{k:'1k',l:'1 kΩ',R:1000},{k:'10k',l:'10 kΩ',R:10000}];
+  let on = false, sel = 1, phase = 0, burn = 0, isBurnt = false;
+  const chips = $('#rchips');
+  OPTS.forEach((o, i) => { const c = H('button', { class: 'chip', text: o.l, 'aria-pressed': i === sel ? 'true' : 'false' }, chips); c.addEventListener('click', () => { sel = i; burn = 0; isBurnt = false; update(); }); });
+  const sw = $('#sw');
+  sw.addEventListener('click', () => { on = !on; burn = 0; isBurnt = false; update(); });
+  function current() { if (!on) return 0; const R = OPTS[sel].R; return R === 0 ? 999 : 3000 / R; }
+  function update() {
+    const I = current(), o = OPTS[sel];
+    sw.textContent = on ? 'Switch is ON. Turn off' : 'Switch is OFF. Turn on';
+    sw.setAttribute('aria-pressed', on ? 'true' : 'false');
+    $$('.chip', chips).forEach((c, i) => c.setAttribute('aria-pressed', i === sel ? 'true' : 'false'));
+    rtxt.textContent = o.R ? o.l : 'no resistor!';
+    lever.setAttribute('x2', on ? 338 : 326); lever.setAttribute('y2', on ? 250 : 218);
+    lever.setAttribute('stroke', on ? '#35d0ba' : '#ff9f1c');
+    let msg;
+    if (!on) msg = 'Turn the switch on to let electricity flow.';
+    else if (o.R === 0) msg = isBurnt ? '💥 Pop! Far too much electricity, and the LED burnt out. Real LEDs do this. (Choose a resistor and we’ll fit a new LED.)' : 'Nothing is holding the flow back…';
+    else if (o.R === 220) msg = 'Just right: bright and safe. This is the resistor used by most projects in the lab.';
+    else if (o.R === 1000) msg = 'Safe, but dimmer. A bigger resistor squeezes the flow harder.';
+    else msg = 'Very dim. 10 kΩ is used for other jobs, such as the light sensor.';
+    const m = $('#circ-msg'); m.textContent = msg; m.className = 'callout' + (o.R === 0 && on ? ' warn' : '');
+    $('#mA').textContent = !on ? '0 mA' : o.R === 0 ? 'way too much' : (I < 10 ? I.toFixed(1) : Math.round(I)) + ' mA';
+    const b = !on || isBurnt ? 0 : o.R === 0 ? 1 : clamp(Math.sqrt(I / 13.6), 0, 1);
+    $('#bri').style.width = Math.round(b * 100) + '%';
+    led.setAttribute('opacity', isBurnt ? .15 : .2 + .8 * b);
+    led.setAttribute('stroke', isBurnt ? '#777' : '#ff4d5a');
+    glow.setAttribute('opacity', isBurnt ? 0 : b * .45);
+    burnt.setAttribute('opacity', isBurnt ? 1 : 0);
+  }
+  mods[4] = {
+    enter() { update(); },
+    tick(dt) {
+      const I = current();
+      if (on && OPTS[sel].R === 0 && !isBurnt) { burn += dt; if (burn > .9) { isBurnt = true; update(); } }
+      const speed = !on ? 0 : OPTS[sel].R === 0 ? 420 : 30 + I * 11;
+      phase = (phase + speed * dt) % L;
+      for (let i = 0; i < dots.length; i++) {
+        const p = wire.getPointAtLength((phase + i * L / dots.length) % L);
+        dots[i].setAttribute('cx', p.x.toFixed(1)); dots[i].setAttribute('cy', p.y.toFixed(1));
+        dots[i].setAttribute('opacity', on ? .95 : 0);
+      }
+    }
+  };
+  update();
+})();
+
+/* ============ 6 distance ============ */
+(function () {
+  const svg = $('#dist');
+  const X = d => 120 + d * 6.3;
+  const x0 = 104;
+  S('rect', { x: 0, y: 196, width: 800, height: 44, fill: 'rgba(0,0,0,.18)' }, svg);
+  for (let d = 10; d <= 100; d += 10) {
+    S('line', { x1: X(d), y1: 196, x2: X(d), y2: d % 20 === 0 ? 208 : 202, stroke: '#a29dd8', 'stroke-width': 2 }, svg);
+    if (d % 20 === 0) S('text', { x: X(d), y: 226, 'font-size': 14, 'text-anchor': 'middle', fill: '#a29dd8' }, svg).textContent = d + ' cm';
+  }
+  S('rect', { x: 20, y: 84, width: 84, height: 72, rx: 8, fill: '#2a73c4' }, svg);
+  S('circle', { cx: 46, cy: 120, r: 17, fill: '#c9ccd6' }, svg); S('circle', { cx: 78, cy: 120, r: 17, fill: '#c9ccd6' }, svg);
+  S('circle', { cx: 46, cy: 120, r: 8, fill: '#555' }, svg); S('circle', { cx: 78, cy: 120, r: 8, fill: '#555' }, svg);
+  S('text', { x: 62, y: 76, 'font-size': 14, 'text-anchor': 'middle', fill: '#d3cfff' }, svg).textContent = 'sensor';
+  const wave = S('g', { opacity: 0 }, svg);
+  const arcs = [0, -16, -32].map(o => S('path', { d: `M${o} -38 Q ${o + 16} 0 ${o} 38`, fill: 'none', stroke: '#35d0ba', 'stroke-width': 5, 'stroke-linecap': 'round' }, wave));
+  const hand = S('g', { style: 'cursor:ew-resize' }, svg);
+  S('rect', { x: -22, y: 66, width: 44, height: 108, rx: 10, fill: 'rgba(255,255,255,.14)', stroke: '#ffd23f', 'stroke-width': 2 }, hand);
+  S('text', { x: 0, y: 132, 'font-size': 46, 'text-anchor': 'middle' }, hand).textContent = '🖐️';
+  S('text', { x: 0, y: 190, 'font-size': 13, 'text-anchor': 'middle', fill: '#ffe38a' }, hand).textContent = 'drag me';
+  const clock = S('text', { x: 400, y: 36, 'font-size': 22, 'text-anchor': 'middle', fill: '#ffd23f', 'font-weight': 700 }, svg);
+  const cap = S('text', { x: 400, y: 58, 'font-size': 14, 'text-anchor': 'middle', fill: '#d3cfff' }, svg);
+  let d = 30, t = 0;
+  const slide = $('#dslide');
+  function setD(v) {
+    d = clamp(Math.round(v), 5, 100); slide.value = d;
+    hand.setAttribute('transform', `translate(${X(d) + 22} 0)`);
+    $('#dval').textContent = d + ' cm';
+    $('#eus').textContent = (d * 58).toLocaleString('en') + ' µs';
+    $('#ecm').textContent = d + ' cm';
+    const w = d < 15; const b = $('#dwave');
+    b.textContent = w ? 'Wave detected! The dice rolls' : 'Nothing close enough'; b.classList.toggle('on', w);
+    t = 0;
+  }
+  slide.addEventListener('input', () => setD(+slide.value));
+  $$('.chip[data-d]', slides[5]).forEach(c => c.addEventListener('click', () => setD(+c.dataset.d)));
+  function fromPointer(e) { const r = svg.getBoundingClientRect(); setD(((e.clientX - r.left) / r.width * 800 - 22 - 120) / 6.3); }
+  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); fromPointer(e); svg.dataset.drag = '1'; });
+  svg.addEventListener('pointermove', e => { if (svg.dataset.drag) fromPointer(e); });
+  svg.addEventListener('pointerup', () => { delete svg.dataset.drag; });
+  mods[5] = {
+    enter() { setD(d); },
+    tick(dt) {
+      t += dt;
+      const T = d * 0.029;           // round trip in seconds (500x slower than real)
+      const gap = 0.45;
+      const xo = X(d) - 22;
+      if (t > T + gap) t = 0;
+      let phase = 0, p = 0;
+      if (t < T / 2) { phase = 1; p = t / (T / 2); } else if (t < T) { phase = 2; p = (t - T / 2) / (T / 2); }
+      const el = Math.min(t, T);
+      clock.textContent = '⏱ ' + Math.round(el * 2000).toLocaleString('en') + ' µs';
+      cap.textContent = phase === 1 ? 'ping going out…' : phase === 2 ? 'echo coming back…' : 'echo heard! now do the sum';
+      if (phase === 0) { wave.setAttribute('opacity', 0); return; }
+      const x = phase === 1 ? x0 + (xo - x0) * p : xo - (xo - x0) * p;
+      const col = phase === 1 ? '#35d0ba' : '#ffd23f';
+      arcs.forEach(a => a.setAttribute('stroke', col));
+      wave.setAttribute('opacity', 1);
+      wave.setAttribute('transform', phase === 1 ? `translate(${x} 120)` : `translate(${x} 120) scale(-1 1)`);
+    }
+  };
+  setD(30);
+})();
+
+/* ============ 7 gallery ============ */
+(function () {
+  const gal = $('#gal'), det = $('#pdetail');
+  const cards = PROJECTS.map(p => {
+    const b = H('button', { class: 'pc', type: 'button', 'aria-label': p.t + ', ' + p.s + ' star' + (p.s > 1 ? 's' : '') }, gal);
+    H('span', { class: 'em', text: p.e }, b); H('span', { class: 'nm', text: p.t }, b);
+    H('span', { class: 'st', text: '★'.repeat(p.s) }, b); H('span', { class: 'nw', text: p.n }, b);
+    b.addEventListener('click', () => sel(p)); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') sel(p); });
+    return [p, b];
+  });
+  function sel(p) {
+    cards.forEach(([q, b]) => b.classList.toggle('sel', q === p));
+    det.textContent = '';
+    H('h3', { text: p.e + ' ' + p.t + '  ' + '★'.repeat(p.s) }, det);
+    H('p', { text: p.story }, det);
+    const j = H('p', {}, det); H('b', { text: 'The child’s job: ' }, j); j.appendChild(document.createTextNode(p.job));
+    const l = H('p', { class: 'small' }, det);
+    const a = H('a', { href: REPO + '/tree/main/' + p.dir, target: '_blank', rel: 'noopener', text: 'Open the project page ↗' }, l);
+    l.insertBefore(document.createTextNode('New idea: ' + p.n + '. '), a);
+  }
+  $$('#gal-chips .chip').forEach(c => c.addEventListener('click', () => {
+    $$('#gal-chips .chip').forEach(x => x.setAttribute('aria-pressed', x === c ? 'true' : 'false'));
+    const f = c.dataset.f;
+    cards.forEach(([p, b]) => b.classList.toggle('hide', !(f === 'all' || (f === 'esp' ? p.id[0] === 'E' : String(p.s) === f))));
+  }));
+  sel(PROJECTS[0]);
+})();
+
+/* ============ 8 workflow ============ */
+(function () {
+  const STEPS = [
+   ['🎯','Pick','Together','t','Choose a project and read its story aloud.','Every project has its own README.md with a story, a parts list and a wiring table.'],
+   ['🧺','Gather','Grown-up','o','Collect the parts on the list.','The parts list is at the top of the project’s README.md. The parts box in the main README shows what to buy first.'],
+   ['🔌','Wire','Grown-up','o','Connect everything with the board unplugged. The child pushes in the parts you point to.','Follow the wiring table. Pins are shared between projects, so parts can often stay in place.'],
+   ['⬆️','Upload','Grown-up','o','Send the program to the board from VS Code.','Terminal → Run Task → Arduino: Upload. The first build takes a little longer.'],
+   ['🎮','Play','Child','g','The fun part. Wave, creep, drive, roll.','Each project lists a play idea, such as “wave to roll the dice”.'],
+   ['🔧','Tweak','Together','y','Change one number, upload again, and see what happens.','For example, make yellow last longer by changing delay(1500). It is how a child learns that code controls the world.']
+  ];
+  const box = $('#flow6'), det = $('#wfdetail'), bar = $('#wfbar i'), play = $('#wfplay');
+  let idx = 0, auto = !state.paused, el = 0;
+  const btns = STEPS.map((s, i) => {
+    const b = H('button', { class: 'fs', type: 'button' }, box);
+    H('span', { class: 'ic', text: s[0] }, b); H('span', { class: 't', text: (i + 1) + '. ' + s[1] }, b); H('span', { class: 'pill ' + s[3] + ' who', text: s[2] }, b);
+    b.addEventListener('click', () => { auto = false; set(i); sync(); });
+    return b;
+  });
+  function set(i) {
+    idx = i; el = 0;
+    btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); });
+    bar.style.width = ((i + 1) / STEPS.length * 100) + '%';
+    det.textContent = '';
+    H('h3', { text: STEPS[i][0] + ' ' + (i + 1) + '. ' + STEPS[i][1] + ': ' + STEPS[i][2] }, det);
+    H('p', { text: STEPS[i][4] }, det); H('p', { class: 'small', text: STEPS[i][5] }, det);
+  }
+  function sync() { play.setAttribute('aria-pressed', auto ? 'true' : 'false'); play.textContent = auto ? '⏸ Pause tour' : '▶ Start tour'; }
+  play.addEventListener('click', () => { auto = !auto; el = 0; sync(); });
+  mods[7] = {
+    enter() { auto = !state.paused; set(0); sync(); },
+    tick(dt) { if (!auto || state.paused) return; el += dt; if (el > 3.2) set((idx + 1) % STEPS.length); }
+  };
+  set(0);
+})();
+
+/* ============ 9 pipeline ============ */
+(function () {
+  const ST = [
+   ['⌨️','You write','digitalWrite(8, HIGH);','Your program','Plain, readable words such as digitalWrite(8, HIGH), which means “put electricity on pin 8”. The board can’t read this yet.'],
+   ['⚙️','Compiler','1011 0110 0001 …','The compiler translates','A tool called arduino-cli turns your words into machine language, long strings of 1s and 0s that the chip understands. It also checks for typos and stops if it finds one.'],
+   ['🔌','USB cable','⚡ 1011 0110 …','The USB cable carries it','The same cable that powers the board also carries the 1s and 0s, as tiny pulses of electricity.'],
+   ['🔁','USB chip','USB → serial','A helper chip translates again','Many low-cost boards have a small helper chip (often a CH340) that turns the computer’s USB signals into the simple serial signals the main chip speaks.'],
+   ['🚪','Bootloader','saving…','The bootloader opens the door','A small program that lives on the board and listens for new programs right after a reset. It receives the bytes and writes them down.'],
+   ['📓','Flash memory','saved ✔','Flash memory remembers','The new program is stored in flash memory, like a notebook that keeps its writing when the power is off. That’s why a board still runs its program after you unplug it.'],
+   ['🧠','The brain runs it','💡 LED on!','Then it runs, again and again','The board restarts and begins at the top of your program. setup() runs once, then loop() repeats until the power goes away.']
+  ];
+  const pipe = $('#pipe'), pk = $('#packet'), cap = $('#pcap');
+  const nodes = ST.map(s => { const n = H('div', { class: 'pn' }, pipe); H('span', { class: 'ic', text: s[0] }, n); H('b', { text: s[1] }, n); return n; });
+  let i = 0, playing = false, el = 0;
+  function place(animate) {
+    const n = nodes[i];
+    if (!animate) pk.style.transition = 'none';
+    pk.textContent = ST[i][2];
+    const x = n.offsetLeft + n.offsetWidth / 2 - pk.offsetWidth / 2;
+    const y = n.offsetTop - pk.offsetHeight - 6;
+    pk.style.transform = `translate(${Math.max(0, x)}px,${Math.max(0, y)}px)`;
+    if (!animate) { void pk.offsetWidth; pk.style.transition = ''; }
+  }
+  function set(k, animate = true) {
+    i = clamp(k, 0, ST.length - 1);
+    nodes.forEach((n, j) => { n.classList.toggle('on', j === i); n.classList.toggle('done', j < i); });
+    place(animate);
+    cap.textContent = '';
+    H('h3', { text: (i + 1) + '. ' + ST[i][3] }, cap); H('p', { text: ST[i][4] }, cap);
+    $('#pstep').textContent = 'Stop ' + (i + 1) + ' of ' + ST.length;
+    $('#pprev').disabled = i === 0; $('#pnext').disabled = i === ST.length - 1;
+  }
+  const btn = $('#pplay');
+  function setPlay(v) { playing = v; el = 0; btn.textContent = v ? '⏸ Pause' : (i === ST.length - 1 ? '↺ Replay' : '▶ Play'); }
+  btn.addEventListener('click', () => { if (playing) setPlay(false); else { if (i === ST.length - 1) set(0, false); setPlay(true); } });
+  $('#pprev').addEventListener('click', () => { setPlay(false); set(i - 1); });
+  $('#pnext').addEventListener('click', () => { setPlay(false); set(i + 1); });
+  addEventListener('resize', () => { if (cur === 8) place(false); });
+  mods[8] = {
+    enter() { setPlay(false); set(0, false); },
+    tick(dt) { if (!playing) return; el += dt; if (el > 3.2) { el = 0; if (i < ST.length - 1) { set(i + 1); if (i === ST.length - 1) setPlay(false); } } }
+  };
+})();
+
+/* ============ 10 anatomy ============ */
+(function () {
+  const tree = $('#tree');
+  const L = [
+   ['little-inventor-lab/',''],['├─ README.md','front page with badges'],['├─ uno/','16 projects for the Arduino Uno'],['│  └─ P11_ParkingGate/',''],
+   ['│     ├─ P11_ParkingGate.ino','the program'],['│     ├─ sketch.yaml','which board'],['│     └─ README.md','story, parts, wiring'],
+   ['├─ esp32/','2 projects for the ESP32'],['├─ board-tests/','check your board works first'],['├─ docs/','parent guide, wiring, setup'],
+   ['│  └─ presentation/','this very slideshow'],['├─ tools/arduino.ps1','helper behind the VS Code tasks'],['└─ .vscode/','one-click Build and Upload']
+  ];
+  L.forEach((l, i) => {
+    const d = H('div', {}, tree); d.style.transitionDelay = (i * 110) + 'ms';
+    const a = H('span', { text: l[0] }, d); if (/ParkingGate\.ino|sketch\.yaml|README.md$/.test(l[0]) && l[0].startsWith('│     ')) a.className = 'hl';
+    if (l[1]) { d.appendChild(document.createTextNode('   ')); H('span', { class: 'c', text: '← ' + l[1] }, d); }
+  });
+  mods[9] = { enter() { tree.classList.remove('show'); void tree.offsetWidth; tree.classList.add('show'); } };
+})();
+
+/* ============ 11 traffic light ============ */
+(function () {
+  const CODE = [
+   [4,'<span class="kw">const int</span> RED = 8;'],[5,'<span class="kw">const int</span> YELLOW = 7;'],[6,'<span class="kw">const int</span> GREEN = 10;'],[7,''],
+   [8,'<span class="kw">void</span> <span class="nm">showLights</span>(<span class="kw">bool</span> red, <span class="kw">bool</span> yellow, <span class="kw">bool</span> green) {'],
+   [9,'  <span class="nm">digitalWrite</span>(RED, red);'],[10,'  <span class="nm">digitalWrite</span>(YELLOW, yellow);'],[11,'  <span class="nm">digitalWrite</span>(GREEN, green);'],[12,'}'],[13,''],
+   [14,'<span class="cm">// setup() runs once: it gets the pins ready</span>'],[22,'<span class="kw">void</span> <span class="nm">loop</span>() {'],
+   [23,'  Serial.<span class="nm">println</span>(<span class="cm">"GO!"</span>);'],[24,'  <span class="nm">showLights</span>(<span class="kw">false</span>, <span class="kw">false</span>, <span class="kw">true</span>);'],
+   [25,'  <span class="nm">delay</span>(<span class="nm">random</span>(2000, 6000));   <span class="cm">// a surprise length</span>'],[26,''],
+   [27,'  Serial.<span class="nm">println</span>(<span class="cm">"Slow down..."</span>);'],[28,'  <span class="nm">showLights</span>(<span class="kw">false</span>, <span class="kw">true</span>, <span class="kw">false</span>);'],[29,'  <span class="nm">delay</span>(1500);'],[30,''],
+   [31,'  Serial.<span class="nm">println</span>(<span class="cm">"STOP!"</span>);'],[32,'  <span class="nm">showLights</span>(<span class="kw">true</span>, <span class="kw">false</span>, <span class="kw">false</span>);'],[33,'  <span class="nm">delay</span>(<span class="nm">random</span>(3000, 6000));'],[34,'}']
+  ];
+  const pre = $('#tcode'); const lines = {};
+  CODE.forEach(([n, h]) => { const d = H('span', { class: 'ln' }, pre); d.innerHTML = '<i>' + n + '</i>' + (h || ' '); lines[n] = d; });   // static, trusted strings
+  const svg = $('#tlight');
+  S('rect', { x: 90, y: 6, width: 120, height: 196, rx: 22, fill: '#1f2140', stroke: '#8f8bd0', 'stroke-width': 3 }, svg);
+  const lamp = {};
+  [['R',50,'#ff4d5a'],['Y',104,'#ffd23f'],['G',158,'#3ddc84']].forEach(([k, cy, c]) => {
+    S('circle', { cx: 150, cy, r: 30, fill: c, opacity: 0, class: 'lamp' }, svg);
+    lamp[k] = [svg.lastChild, S('circle', { cx: 150, cy, r: 21, fill: c, opacity: .15, class: 'lamp' }, svg)];
+  });
+  const wait = S('text', { x: 150, y: 232, 'font-size': 17, 'text-anchor': 'middle', fill: '#d3cfff' }, svg);
+  const serial = $('#tserial');
+  const EV = [
+   { l: [23], say: 'GO!' }, { l: [24, 9, 10, 11], lights: 'G' }, { l: [25], wait: [2, 6] },
+   { l: [27], say: 'Slow down...' }, { l: [28, 9, 10, 11], lights: 'Y' }, { l: [29], wait: [1.5, 1.5] },
+   { l: [31], say: 'STOP!' }, { l: [32, 9, 10, 11], lights: 'R' }, { l: [33], wait: [3, 6] }
+  ];
+  let i = -1, el = 0, dur = 0, playing = !state.paused, fast = false;
+  function setLights(k) { for (const c in lamp) { const on = c === k; lamp[c][0].setAttribute('opacity', on ? .3 : 0); lamp[c][1].setAttribute('opacity', on ? 1 : .15); } }
+  function say(s) { H('div', { text: '> ' + s }, serial); while (serial.children.length > 5) serial.firstChild.remove(); }
+  function next() {
+    i = (i + 1) % EV.length; const e = EV[i];
+    $$('.ln', pre).forEach(x => x.classList.remove('on')); e.l.forEach(n => lines[n].classList.add('on'));
+    if (e.say) say(e.say);
+    if (e.lights) setLights(e.lights);
+    el = 0;
+    dur = e.wait ? (e.wait[0] + Math.random() * (e.wait[1] - e.wait[0])) : 0.5;
+    wait.textContent = e.wait ? 'waiting ' + dur.toFixed(1) + ' s' : '';
+    const sc = lines[e.l[0]]; if (sc.scrollIntoView && cur === 10) { const r = pre.getBoundingClientRect(), q = sc.getBoundingClientRect(); if (q.top < r.top || q.bottom > r.bottom) pre.scrollTop += q.top - r.top - 40; }
+  }
+  function sync() { const b = $('#tplay'); b.setAttribute('aria-pressed', playing ? 'true' : 'false'); b.textContent = playing ? '⏸ Pause' : '▶ Play'; }
+  $('#tplay').addEventListener('click', () => { playing = !playing; sync(); });
+  $('#tstep').addEventListener('click', () => { playing = false; sync(); next(); });
+  $('#tspeed').addEventListener('click', e => { fast = !fast; e.currentTarget.setAttribute('aria-pressed', fast ? 'true' : 'false'); });
+  mods[10] = {
+    enter() { i = -1; serial.textContent = ''; setLights(''); $$('.ln', pre).forEach(x => x.classList.remove('on')); playing = !state.paused; sync(); pre.scrollTop = 0; wait.textContent = ''; next(); },
+    tick(dt) {
+      if (!playing || state.paused) return;
+      el += dt * (fast ? 4 : 1);
+      const e = EV[i];
+      if (e.wait) wait.textContent = 'waiting ' + Math.max(0, dur - el).toFixed(1) + ' s';
+      if (el >= dur) next();
+    }
+  };
+})();
+
+/* ============ 12 parking gate ============ */
+(function () {
+  const svg = $('#park');
+  const X = d => 60 + d * 8;
+  S('rect', { x: 0, y: 200, width: 800, height: 60, fill: 'rgba(0,0,0,.2)' }, svg);
+  S('line', { x1: 60, y1: 200, x2: 540, y2: 200, stroke: '#a29dd8', 'stroke-width': 3 }, svg);
+  for (let d = 0; d <= 60; d += 10) {
+    S('line', { x1: X(d), y1: 200, x2: X(d), y2: 212, stroke: '#a29dd8', 'stroke-width': 2 }, svg);
+    S('text', { x: X(d), y: 232, 'font-size': 14, 'text-anchor': 'middle', fill: '#a29dd8' }, svg).textContent = d;
+  }
+  S('text', { x: 300, y: 254, 'font-size': 13, 'text-anchor': 'middle', fill: '#a29dd8' }, svg).textContent = 'centimetres from the sensor';
+  S('rect', { x: X(10), y: 90, width: X(13) - X(10), height: 110, fill: 'rgba(255,210,63,.14)' }, svg);
+  S('line', { x1: X(10), y1: 90, x2: X(10), y2: 200, stroke: '#ffd23f', 'stroke-width': 2 }, svg);
+  S('text', { x: X(10) + 3, y: 82, 'font-size': 13, fill: '#ffe38a', 'text-anchor': 'middle' }, svg).textContent = '10 cm: car!';
+  S('text', { x: X(13) + 40, y: 104, 'font-size': 12, fill: '#ffe38a' }, svg).textContent = '';
+  S('rect', { x: 14, y: 150, width: 46, height: 50, rx: 6, fill: '#2a73c4' }, svg);
+  S('circle', { cx: 60, cy: 166, r: 8, fill: '#c9ccd6' }, svg); S('circle', { cx: 60, cy: 186, r: 8, fill: '#c9ccd6' }, svg);
+  S('text', { x: 37, y: 142, 'font-size': 13, 'text-anchor': 'middle', fill: '#d3cfff' }, svg).textContent = 'sensor';
+  const car = S('g', {}, svg);
+  S('rect', { x: 0, y: 156, width: 96, height: 36, rx: 10, fill: '#ff9f1c' }, car);
+  S('rect', { x: 18, y: 144, width: 48, height: 20, rx: 7, fill: '#ffb84d' }, car);
+  S('rect', { x: 26, y: 148, width: 32, height: 13, rx: 4, fill: '#12153a' }, car);
+  S('circle', { cx: 22, cy: 194, r: 10, fill: '#222' }, car); S('circle', { cx: 74, cy: 194, r: 10, fill: '#222' }, car);
+  const readout = S('text', { x: 70, y: 40, 'font-size': 22, 'font-weight': 700, fill: '#fff' }, svg);
+  S('rect', { x: 620, y: 40, width: 16, height: 160, fill: '#4a4f9a' }, svg);
+  S('rect', { x: 620, y: 40, width: 60, height: 12, fill: '#4a4f9a' }, svg);
+  const arm = S('g', {}, svg);
+  S('rect', { x: 668 - 6, y: 60, width: 12, height: 112, rx: 3, fill: '#fff' }, arm);
+  [66, 96, 126, 156].forEach(y => S('rect', { x: 662, y, width: 12, height: 15, fill: '#ff4d5a' }, arm));
+  S('circle', { cx: 668, cy: 60, r: 8, fill: '#ffd23f' }, svg);
+  S('rect', { x: 724, y: 20, width: 56, height: 150, rx: 14, fill: '#1f2140', stroke: '#8f8bd0', 'stroke-width': 3 }, svg);
+  const L = {}; [['R',50,'#ff4d5a'],['Y',95,'#ffd23f'],['G',140,'#3ddc84']].forEach(([k, cy, c]) => { L[k] = S('circle', { cx: 752, cy, r: 16, fill: c, opacity: .15 }, svg); });
+  S('text', { x: 752, y: 190, 'font-size': 13, 'text-anchor': 'middle', fill: '#d3cfff' }, svg).textContent = 'lights';
+  S('text', { x: 700, y: 214, 'font-size': 13, 'text-anchor': 'middle', fill: '#d3cfff' }, svg).textContent = 'gate';
+  const slide = $('#pslide');
+  let d = 60, drive = null, st = 'closed', angle = 10, clearSince = 0, flashT = 0, cars = 0, now = 0;
+  const EXPL = {
+    closed: 'Gate down, red light. The board looks at the sensor about ten times a second.',
+    opening: 'A car closer than 10 cm! The servo turns slowly, one degree every 10 milliseconds.',
+    open: 'Green. The gate stays up until the car has been gone for 2 clear seconds.',
+    flash: 'Three yellow blinks as a warning that the gate is about to close.',
+    closing: 'Lowering the gate slowly, like a real barrier.'
+  };
+  const NAME = { closed: 'Waiting for a car', opening: 'Car spotted! Opening…', open: 'Gate open', flash: 'Closing soon…', closing: 'Closing…' };
+  function lights(r, y, g) { L.R.setAttribute('opacity', r ? 1 : .15); L.Y.setAttribute('opacity', y ? 1 : .15); L.G.setAttribute('opacity', g ? 1 : .15); }
+  function setD(v) { d = clamp(Math.round(v), 2, 60); slide.value = d; $('#pdist').textContent = d + ' cm'; car.setAttribute('transform', `translate(${X(d) - 2} 0)`); readout.textContent = 'Sensor reads: ' + d + ' cm'; }
+  function setState(s) { st = s; $('#pstate').textContent = NAME[s]; $('#pexplain').textContent = EXPL[s]; }
+  slide.addEventListener('input', () => { drive = null; setD(+slide.value); });
+  $('#pdrive').addEventListener('click', () => { drive = { t: 0 }; });
+  function reset() { st = 'closed'; angle = 10; cars = 0; drive = null; $('#pcars').textContent = '0'; lights(true, false, false); setD(60); setState('closed'); arm.setAttribute('transform', 'rotate(0 668 60)'); }
+  mods[11] = {
+    enter() { reset(); },
+    tick(dt) {
+      now += dt;
+      if (drive) {
+        drive.t += dt; const t = drive.t;
+        if (t < 2.2) setD(58 - 53 * (t / 2.2)); else if (t < 3.4) setD(5); else if (t < 3.9) setD(5 + 55 * ((t - 3.4) / 0.5)); else { setD(60); drive = null; }
+      }
+      if (st === 'closed') { if (d < 10) setState('opening'); }
+      else if (st === 'opening') { angle += 100 * dt; if (angle >= 100) { angle = 100; lights(false, false, true); clearSince = now; setState('open'); } }
+      else if (st === 'open') {
+        if (d < 13) clearSince = now;
+        const left = 2 - (now - clearSince);
+        $('#pexplain').textContent = EXPL.open + (left < 2 ? ' Clear for ' + Math.max(0, 2 - left).toFixed(1) + ' s' : '');
+        if (left <= 0) { flashT = 0; setState('flash'); }
+      }
+      else if (st === 'flash') { flashT += dt; lights(false, (flashT % .5) < .25, false); if (flashT >= 1.5) { lights(false, false, false); setState('closing'); } }
+      else if (st === 'closing') { angle -= 100 * dt; if (angle <= 10) { angle = 10; lights(true, false, false); cars++; $('#pcars').textContent = String(cars); setState('closed'); } }
+      arm.setAttribute('transform', `rotate(${-(angle - 10)} 668 60)`);
+    }
+  };
+})();
+
+/* ============ 13 phone lights ============ */
+(function () {
+  const NAMES = ['Red', 'Yellow', 'Green'];
+  const lit = [false, false, false]; let party = false, pt = 0;
+  const btns = $$('.pb[data-led]'), pbp = $('#pbparty'), pkt = $('#pkt'), log = $('#elog');
+  const leds = [0, 1, 2].map(i => $('#el' + i));
+  function paint() { leds.forEach((l, i) => l.classList.toggle('on', lit[i])); btns.forEach((b, i) => { b.textContent = NAMES[i] + (lit[i] ? ' is ON' : ' is off'); }); pbp.textContent = party ? 'Stop the party' : 'PARTY!'; }
+  function fly(text, back) {
+    pkt.textContent = text; pkt.style.background = back ? '#ffd23f' : '#35d0ba';
+    pkt.getAnimations().forEach(a => a.cancel());
+    const from = back ? '60%' : '0%', to = back ? '0%' : '60%';
+    pkt.animate([{ left: from, opacity: 1 }, { left: to, opacity: 1, offset: .9 }, { left: to, opacity: 0 }], { duration: back ? 550 : 750, fill: 'forwards', easing: 'ease-in-out' });
+  }
+  function send(path, apply) {
+    fly('GET ' + path, false);
+    setTimeout(() => { apply(); paint(); setTimeout(() => fly('page ✓', true), 60); }, 750);
+  }
+  btns.forEach((b, i) => b.addEventListener('click', () => send('/toggle?led=' + i, () => { party = false; lit[i] = !lit[i]; log.textContent = NAMES[i] + (lit[i] ? ' on' : ' off'); })));
+  pbp.addEventListener('click', () => send('/party', () => { party = !party; log.textContent = party ? 'Party mode!' : 'Party over'; if (!party) leds.forEach((l, i) => l.classList.toggle('on', lit[i])); }));
+  mods[12] = {
+    enter() { paint(); },
+    leave() { party = false; paint(); },
+    tick(dt) { if (!party) return; pt += dt; if (pt > .15) { pt = 0; leds.forEach(l => l.classList.toggle('on', Math.random() < .5)); } }
+  };
+  paint();
+})();
+
+/* ============ 14 touch ============ */
+(function () {
+  const svg = $('#tgraph');
+  const W = 640, Hh = 260, ml = 44, mr = 14, mt = 14, mb = 28;
+  const Y = v => mt + (1 - v / 120) * (Hh - mt - mb);
+  [0, 50, 100].forEach(v => {
+    S('line', { x1: ml, x2: W - mr, y1: Y(v), y2: Y(v), stroke: v === 0 ? '#474747' : '#303030', 'stroke-width': 1 }, svg);
+    S('text', { x: ml - 8, y: Y(v) + 4, 'font-size': 12, 'text-anchor': 'end', fill: '#a8a8a8' }, svg).textContent = v;
+  });
+  S('text', { x: ml, y: Hh - 8, 'font-size': 12, fill: '#a8a8a8' }, svg).textContent = 'time →  (last few seconds)';
+  S('line', { x1: ml, x2: W - mr, y1: Y(60), y2: Y(60), stroke: '#ffd23f', 'stroke-width': 1.5 }, svg);
+  S('text', { x: W - mr - 4, y: Y(60) - 6, 'font-size': 12, 'text-anchor': 'end', fill: '#ffe38a' }, svg).textContent = 'a touch counts below this line (60% of untouched)';
+  S('text', { x: ml + 6, y: Y(100) - 8, 'font-size': 12, fill: '#a8a8a8' }, svg).textContent = 'untouched reading';
+  const line = S('polyline', { fill: 'none', stroke: '#338ced', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+  const dot = S('circle', { r: 5, fill: '#338ced', stroke: '#191919', 'stroke-width': 2 }, svg);
+  const NP = 150, buf = new Array(NP).fill(100);
+  const MODES = ['off', 'red', 'yellow', 'green', 'all', 'dancing'];
+  const mbox = $('#modes'); const chips = MODES.map(m => H('span', { text: m }, mbox));
+  const dots = [0, 1, 2].map(i => $('#tl' + i));
+  const COL = ['#ff4d5a', '#ffd23f', '#3ddc84'];
+  dots.forEach((d, i) => { d.style.cssText = 'display:inline-block;width:2rem;height:2rem;border-radius:50%;background:#222;border:3px solid rgba(255,255,255,.25);transition:all .12s'; });
+  let down = false, v = 100, acc = 0, mode = 0, was = false, consec = 0, step = 0, dt2 = 0;
+  function paintMode() {
+    chips.forEach((c, i) => c.classList.toggle('on', i === mode));
+    dots.forEach((d, i) => { const on = mode === i + 1 || mode === 4 || (mode === 5 && step === i); d.style.background = on ? COL[i] : '#222'; d.style.boxShadow = on ? '0 0 18px 5px ' + COL[i] : 'none'; });
+  }
+  function draw() {
+    const pts = buf.map((b, i) => (ml + i * (W - ml - mr) / (NP - 1)).toFixed(1) + ',' + Y(b).toFixed(1)).join(' ');
+    line.setAttribute('points', pts);
+    dot.setAttribute('cx', W - mr); dot.setAttribute('cy', Y(buf[NP - 1])); dot.setAttribute('fill', consec >= 2 ? '#ffd23f' : '#338ced');
+  }
+  const btn = $('#tbtn');
+  const set = x => { down = x; btn.classList.toggle('down', x); };
+  btn.addEventListener('pointerdown', e => { btn.setPointerCapture(e.pointerId); set(true); });
+  btn.addEventListener('pointerup', () => set(false)); btn.addEventListener('pointercancel', () => set(false));
+  addEventListener('keydown', e => { if (cur === 13 && e.code === 'Space' && !e.repeat && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target !== btn) { e.preventDefault(); set(true); } });
+  addEventListener('keyup', e => { if (cur === 13 && e.code === 'Space') set(false); });
+  btn.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); set(true); } });
+  btn.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') set(false); });
+  btn.addEventListener('blur', () => set(false));
+  mods[13] = {
+    enter() { buf.fill(100); v = 100; mode = 0; consec = 0; was = false; paintMode(); draw(); },
+    leave() { set(false); },
+    tick(dt) {
+      dt2 += dt; if (mode === 5 && dt2 > .15) { dt2 = 0; step = (step + 1) % 3; paintMode(); }
+      acc += dt;
+      while (acc >= 1 / 30) {
+        acc -= 1 / 30;
+        v += ((down ? 30 : 100) - v) * .35 + (Math.random() - .5) * 3;
+        buf.push(v); buf.shift();
+        consec = v < 60 ? consec + 1 : 0;
+        const now = consec >= 2;
+        if (now && !was) { mode = (mode + 1) % 6; paintMode(); }
+        was = now;
+      }
+      draw();
+    }
+  };
+  paintMode(); draw();
+})();
+
+/* ============ 15 compare ============ */
+mods[14] = {
+  enter() { const bars = $$('.bar', slides[14]); bars.forEach(b => b.style.width = '0'); requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(b => b.style.width = b.dataset.w + '%'))); }
+};
+
+/* ============ 16 parts charts ============ */
+(function () {
+  const hm = $('#hm'), hb = $('#hb');
+  hm.style.gridTemplateColumns = 'minmax(8rem,auto) repeat(' + COLS.length + ', minmax(1.9rem,1fr))';
+  H('div', {}, hm); COLS.forEach(c => H('div', { class: 'h', text: c[1] }, hm));
+  PROJECTS.forEach(p => {
+    H('div', { class: 'rn', text: p.e + ' ' + p.t }, hm);
+    COLS.forEach(c => {
+      const v = (MATRIX[p.id] || {})[c[0]];
+      const cell = H('div', { class: 'c' + (v ? ' ' + v : ''), role: 'cell' }, hm);
+      if (v) {
+        cell.tabIndex = 0;
+        const msg = p.t + (v === 'r' ? ' needs: ' : ' can also use: ') + c[2];
+        cell.setAttribute('aria-label', msg);
+        bindTip(cell, () => [c[2], p.t + (v === 'r' ? ': needed' : ': optional')]);
+      } else cell.setAttribute('aria-label', 'not used');
+    });
+  });
+  const counts = COLS.map(c => { let r = 0, o = 0; PROJECTS.forEach(p => { const v = (MATRIX[p.id] || {})[c[0]]; if (v === 'r') r++; else if (v === 'o') o++; }); return { c, r, o }; })
+    .sort((a, b) => (b.r + b.o) - (a.r + a.o) || b.r - a.r);
+  const segs = [];
+  counts.forEach(k => {
+    H('div', { class: 'bl', text: k.c[2] }, hb);
+    const bt = H('div', { class: 'bt', tabindex: '0' }, hb);
+    const a = H('div', { class: 'seg1' + (k.o ? '' : ' end') }, bt); a.dataset.w = k.r / 18 * 100; a.style.width = '0';
+    segs.push(a);
+    if (k.o) { const b = H('div', { class: 'seg1 opt end' }, bt); b.dataset.w = k.o / 18 * 100; b.style.width = '0'; segs.push(b); }
+    H('span', { class: 'val', text: String(k.r) + (k.o ? ' (+' + k.o + ' optional)' : '') }, bt);
+    bt.setAttribute('aria-label', k.c[2] + ': needed in ' + k.r + ' of 18 projects' + (k.o ? ', optional in ' + k.o : ''));
+    bindTip(bt, () => [k.c[2], 'needed in ' + k.r + ' of 18 projects' + (k.o ? ', optional extra in ' + k.o : '')]);
+  });
+  // table view
+  const tb = $('#t16body'); const t = H('table', {}, tb);
+  const hr = H('tr', {}, H('thead', {}, t)); H('th', { text: 'Project' }, hr); COLS.forEach(c => H('th', { text: c[1] }, hr));
+  const body = H('tbody', {}, t);
+  PROJECTS.forEach(p => { const r = H('tr', {}, body); H('td', { text: p.id + ' ' + p.t }, r); COLS.forEach(c => { const v = (MATRIX[p.id] || {})[c[0]]; H('td', { text: v === 'r' ? 'needed' : v === 'o' ? 'optional' : '' }, r); }); });
+  const tg = $('#tabtoggle16');
+  tg.addEventListener('click', () => { const on = tg.getAttribute('aria-pressed') !== 'true'; tg.setAttribute('aria-pressed', on); tg.textContent = on ? 'Show as charts' : 'Show as table'; $('#c16').hidden = on; $('#t16').hidden = !on; });
+  mods[15] = { enter() { segs.forEach(s => s.style.width = '0'); requestAnimationFrame(() => requestAnimationFrame(() => segs.forEach(s => s.style.width = s.dataset.w + '%'))); } };
+})();
+
+/* ============ 17 sizes chart ============ */
+(function () {
+  const uno = (SIZES || []).filter(r => r.board === 'uno' && r.bytes).map(r => ({ ...r, id: r.name.slice(0, 3), pct: r.bytes / r.max * 100 }));
+  const esp = (SIZES || []).filter(r => r.board === 'esp32' && r.bytes).map(r => ({ ...r, id: r.name.slice(0, 3), pct: r.bytes / r.max * 100 }));
+  const label = r => r.id + ' ' + (BYID[r.id] ? BYID[r.id].t : r.name);
+  const kb = b => (b / 1024).toFixed(1) + ' KB';
+  if (!uno.length) { $('#l17').textContent = 'Size data was not available when this page was built.'; mods[16] = {}; return; }
+  uno.sort((a, b) => b.bytes - a.bytes);
+  const max = uno[0], min = uno[uno.length - 1];
+  $('#h17').textContent = 'Even the biggest Uno program uses only ' + Math.floor(max.pct) + '% of the board';
+  $('#l17').textContent = 'The Uno has ' + max.max.toLocaleString('en') + ' bytes of program space. Our 16 projects use between ' + min.bytes.toLocaleString('en') + ' and ' + max.bytes.toLocaleString('en') + ' bytes, so there is lots of room to grow.';
+  $('#bigmax').textContent = Math.floor(max.pct) + '%';
+  $('#bigmaxl').textContent = 'of the Uno’s program space is used by the biggest project, ' + (BYID[max.id] ? BYID[max.id].t : max.name);
+  const box = $('#sz'); const fills = [], labs = [];
+  uno.forEach(r => {
+    H('div', { class: 'bl', text: label(r) }, box);
+    const bt = H('div', { class: 'bt', tabindex: '0', 'aria-label': label(r) + ': ' + r.bytes.toLocaleString('en') + ' bytes, ' + Math.floor(r.pct) + '% of the Uno' }, box);
+    const f = H('i', {}, bt); f.dataset.w = r.pct;
+    const b = H('b', { text: kb(r.bytes) + ' (' + Math.floor(r.pct) + '%)' }, bt); b.dataset.w = r.pct;
+    fills.push(f); labs.push(b);
+    bindTip(bt, () => [label(r), r.bytes.toLocaleString('en') + ' bytes, ' + r.pct.toFixed(1) + '% of ' + r.max.toLocaleString('en')]);
+  });
+  const em = $('#espm');
+  esp.forEach(r => {
+    const m = H('div', { class: 'ml' }, em); const top = H('div', { class: 'top' }, m);
+    H('span', { text: label(r) }, top); H('span', { text: Math.floor(r.pct) + '% of ' + (r.max / 1048576).toFixed(1) + ' MB' }, top);
+    const trk = H('div', { class: 'trk' }, m); const i = H('i', { style: 'background:var(--series)' }, trk); i.dataset.w = r.pct; fills.push(i);
+  });
+  H('p', { class: 'small', text: 'The ESP32 has far more room, and its programs are bigger because they include Wi-Fi and touch code.' }, em);
+  const tb = $('#t17body'); const t = H('table', {}, tb);
+  const hr = H('tr', {}, H('thead', {}, t)); ['Project', 'Board', 'Bytes', 'Share of program space'].forEach(x => H('th', { text: x }, hr));
+  const body = H('tbody', {}, t);
+  uno.concat(esp).forEach(r => { const tr = H('tr', {}, body); [label(r), r.board === 'uno' ? 'Arduino Uno' : 'ESP32', r.bytes.toLocaleString('en'), r.pct.toFixed(1) + '%'].forEach(x => H('td', { text: x }, tr)); });
+  const tg = $('#tabtoggle17');
+  tg.addEventListener('click', () => { const on = tg.getAttribute('aria-pressed') !== 'true'; tg.setAttribute('aria-pressed', on); tg.textContent = on ? 'Show as charts' : 'Show as table'; $$('.cols', slides[16])[0].hidden = on; $('#t17').hidden = !on; });
+  function place(p) { fills.forEach(f => f.style.width = p ? f.dataset.w + '%' : '0'); labs.forEach(b => b.style.left = p ? b.dataset.w + '%' : '0'); }
+  mods[16] = { enter() { place(false); requestAnimationFrame(() => requestAnimationFrame(() => place(true))); } };
+})();
+
+/* ============ 19 status ============ */
+mods[18] = {
+  enter() {
+    const ul = $('#statlist'); $$('li', ul).forEach((li, i) => li.style.transitionDelay = (i * 350) + 'ms');
+    ul.classList.remove('show'); const ms = $$('#meters i'); ms.forEach(m => m.style.width = '0');
+    requestAnimationFrame(() => requestAnimationFrame(() => { ul.classList.add('show'); ms.forEach((m, i) => { m.style.transitionDelay = (i * 300) + 'ms'; m.style.width = m.dataset.w + '%'; }); }));
+  }
+};
+
+/* ============ 20 start ============ */
+$$('.cmd').forEach(c => {
+  const b = $('.btn', c);
+  b.addEventListener('click', async () => {
+    const text = c.dataset.cmd;
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = H('textarea', { 'aria-hidden': 'true' }, document.body); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; ta.select();
+      try { document.execCommand('copy'); } catch (e2) {} ta.remove();
+    }
+    b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy', 1600);
+  });
+});
+
+/* ============ UI wiring ============ */
+const jump = $('#jump');
+slides.forEach((s, i) => H('option', { value: String(i), text: (i + 1) + '. ' + s.dataset.title }, jump));
+jump.addEventListener('change', () => show(+jump.value));
+$('#prev').addEventListener('click', () => show(cur - 1));
+$('#next').addEventListener('click', () => show(cur + 1));
+$('#anim').removeAttribute('aria-pressed');
+$('#anim').addEventListener('click', () => { state.paused = !state.paused; applyPause(); });
+$('#fs').addEventListener('click', toggleFs);
+function toggleFs() { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, tag = t.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); show(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); show(cur - 1); }
+  else if (k === 'Home') { e.preventDefault(); show(0); }
+  else if (k === 'End') { e.preventDefault(); show(N - 1); }
+  else if (k === 'f' || k === 'F') toggleFs();
+  else if (k === 'p' || k === 'P') { state.paused = !state.paused; applyPause(); }
+});
+let sx = 0, sy = 0, sIgnore = false;
+$('#deck').addEventListener('touchstart', e => { sIgnore = !!e.target.closest('input,button,select,#dist,#tbtn,.tree,pre'); sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('#deck').addEventListener('touchend', e => { if (sIgnore) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dy) < 50) show(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
+addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= N) show(n - 1); });
+
+applyPause();
+const start = parseInt(location.hash.slice(1), 10);
+show(start >= 1 && start <= N ? start - 1 : 0);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
